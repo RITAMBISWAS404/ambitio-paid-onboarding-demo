@@ -1,16 +1,14 @@
 /* Sample content. Change names, dates and plan details here. Nothing is sent anywhere. */
 
-const STUDENT = { name: "Dhruv", initial: "D", field: "Computer Science", countries: "USA and Germany", program: "PhD, Fall 2027" };
+const STUDENT = { name: "Dhruv", initial: "D" };
 
 const PLAN = {
   name: "Apex Junior",
-  price: "₹69,999 + GST",
-  started: "14 Dec 2026",
   counts: [
-    { label: "Expert sessions", n: "10", icon: "video", tint: "blue" },
-    { label: "Applications", n: "15", icon: "doc", tint: "purple" },
-    { label: "Profile audits", n: "2", icon: "profile", tint: "amber" },
-    { label: "Valid for", n: "9 months", icon: "calendar", tint: "green" },
+    { label: "Expert sessions", n: "10" },
+    { label: "Applications", n: "15" },
+    { label: "Profile audits", n: "2" },
+    { label: "Valid for", n: "9 months" },
   ],
   includes: ["4 expert-reviewed applications", "AI interview prep", "20 supervisor emails a month", "Chat support", "First drafts in 48h", "Post-admit support"],
 };
@@ -18,8 +16,7 @@ const PLAN = {
 const PEOPLE = {
   neha: {
     name: "Neha Sharma", short: "Neha", role: "Your program manager", title: "Program manager",
-    photo: "assets/img/neha.webp", portrait: "assets/img/neha-portrait.webp", call: "Onboarding call",
-    agenda: ["Your plan, stage by stage", "Your goals", "What we need from you"],
+    photo: "assets/img/neha.webp", call: "Onboarding call",
     /* Free times for the nearest three working days. */
     near: [
       ["17:00", "18:00", "19:00", "20:00"],
@@ -30,8 +27,7 @@ const PEOPLE = {
   },
   him: {
     name: "Him Kamei", short: "Him Kamei", role: "Your admissions expert", title: "Admissions expert",
-    photo: "assets/img/him.webp", portrait: "assets/img/him-portrait.webp", call: "Intro call",
-    agenda: ["Your research interests", "Your goals", "A plan for your applications"],
+    photo: "assets/img/him.webp", call: "Intro call",
     near: [
       ["18:00", "19:00", "20:00", "21:00"],
       ["10:30", "12:00", "15:00", "18:00"],
@@ -47,16 +43,19 @@ const START_HOUR = 15;               // the student pays at 3:42 PM
 const LAST_DAY = "2027-01-29";       // the last day you can book in the demo
 const DAYS_OFF = ["2026-12-25", "2027-01-01"];
 
-/* How the day is split, so a long list of times is easy to scan. */
+/* Used when one day has too many times to show at once. */
 const DAY_PARTS = [
-  { name: "Morning", hint: "Before 12 PM", from: 0, to: 12 },
-  { name: "Afternoon", hint: "12 to 5 PM", from: 12, to: 17 },
-  { name: "Evening", hint: "After 5 PM", from: 17, to: 24 },
+  { name: "Morning", from: 0, to: 12 },
+  { name: "Afternoon", from: 12, to: 17 },
+  { name: "Evening", from: 17, to: 24 },
 ];
-const DAY_TYPES = [
-  { name: "Weekdays", hint: "Monday to Friday" },
-  { name: "Weekends", hint: "Saturday, Sunday" },
-  { name: "Any day", hint: "I’m flexible" },
+const DAY_TYPES = ["Weekdays", "Weekends", "Any day"];
+
+/* The three steps after paying. */
+const ROAD = [
+  ["Onboarding call with Neha Sharma", "Your program manager walks you through your plan."],
+  ["Intro call with Him Kamei", "Your admissions expert gets to know your goals."],
+  ["Research profile audit", "Your first task. See where you stand for funded PhD programs."],
 ];
 
 const QUESTIONS = [

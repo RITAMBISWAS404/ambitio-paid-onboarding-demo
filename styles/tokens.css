@@ -107,6 +107,7 @@
   /* Motion: 120 to 180 for small things, 220 to 320 for sheets, never over 400 */
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-pop: cubic-bezier(0.23, 1, 0.32, 1);
   --d-1: 120ms;
   --d-2: 180ms;
   --d-3: 280ms;

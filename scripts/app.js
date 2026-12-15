@@ -12,6 +12,9 @@ const state = {
   rates: [null, null, null],
   reasons: [],
   comment: "",
+  planOpen: false,                     // "Everything included" is open
+  part: null,                          // Morning, Afternoon or Evening, when a day has many times
+  scenario: null,                      // an edge case from the demo menu
 };
 
 /* ---------- Free times ---------- */
@@ -22,10 +25,14 @@ function nowFor(person) {
 }
 function timesOn(person, day) {
   const now = nowFor(person);
+  if (!day || state.scenario === "none") return [];
   if (day < now.day || day > LAST_DAY || !isWorkday(day)) return [];
   let i = 0;
   for (let d = now.day; d < day; d = addDays(d, 1)) if (isWorkday(d)) i += 1;
-  const times = PEOPLE[person].near[i < 3 ? i : toDate(day).getUTCDay() % 2 ? 1 : 2];
+  let times = PEOPLE[person].near[i < 3 ? i : toDate(day).getUTCDay() % 2 ? 1 : 2];
+  if (state.scenario === "one") times = i === 2 ? ["11:00"] : [];
+  if (state.scenario === "many") times = Array.from({ length: 24 }, (_, n) => `${String(9 + (n >> 1)).padStart(2, "0")}:${n % 2 ? "30" : "00"}`);
+  if (state.scenario === "taken" && i === 1) times = times.filter((t) => t !== "16:00");
   return times.filter((t) => day !== now.day || Number(t.slice(0, 2)) > now.hour);
 }
 /* Every day with at least one free time. */
@@ -40,9 +47,10 @@ function readyPicker(person) {
   const slot = state.slot[person];
   if (slot && !state.draft[person] && !state.day[person] && days.includes(slot.day) && timesOn(person, slot.day).includes(slot.time)) state.draft[person] = { ...slot };
   const want = [state.draft[person] && state.draft[person].day, state.day[person]].find((d) => days.includes(d));
-  state.day[person] = want || days[0];
+  state.day[person] = want || (state.scenario === "taken" && days[1]) || days[0] || null;
+  state.part = null;
   if (state.draft[person] && state.draft[person].day !== state.day[person]) state.draft[person] = null;
-  state.month = state.day[person].slice(0, 7);
+  state.month = (state.day[person] || START_DAY).slice(0, 7);
 }
 const whose = () => (current.startsWith("intro") ? "him" : "neha");
 
@@ -55,20 +63,18 @@ const ANY = [...STAGE1, ...STAGE2, "done"];
 const STEPS = {
   email:          { group: "Welcome", title: "Welcome email", page: "email", stage: () => "new" },
   welcome:        { group: "Welcome", title: "Welcome", pop: popWelcome, stage: () => "new" },
-  plan:           { group: "Welcome", title: "Your plan", pop: popPlan, stage: () => "new" },
+  plan:           { group: "Welcome", title: "Your plan", pop: () => popPlan(state), stage: () => "new" },
   next:           { group: "Welcome", title: "What happens next", pop: popNext, stage: () => "new" },
 
   pick:           { group: "Onboarding call", title: "Pick a time", pop: () => popPick(state, "neha"), stage: keep(STAGE1, "new") },
-  more:           { group: "Onboarding call", title: "More dates", pop: () => popMore(state, "neha"), stage: keep(STAGE1, "new"), next: "booked" },
   ask:            { group: "Onboarding call", title: "Ask for another time", pop: () => popAsk(state, "neha"), stage: keep(STAGE1, "new"), next: "waiting" },
   waiting:        { group: "Onboarding call", title: "Waiting to confirm", pop: () => popWaiting(state, "neha"), stage: () => "requested", next: "booked" },
   booked:         { group: "Onboarding call", title: "Call confirmed", pop: () => popBooked(state, "neha"), stage: () => "booked" },
   call:           { group: "Onboarding call", title: "Call starting", pop: popCall, stage: () => "booked" },
-  missed:         { group: "Onboarding call", title: "Missed call", pop: () => popMissed(state), stage: () => "new", next: "pick" },
+  missed:         { group: "Onboarding call", title: "Missed call", pop: popMissed, stage: () => "new", next: "pick" },
 
   expert:         { group: "Intro call", title: "Meet your expert", pop: popExpert, stage: () => "intro" },
   "intro-pick":   { group: "Intro call", title: "Pick a time", pop: () => popPick(state, "him"), stage: keep(STAGE2, "intro") },
-  "intro-more":   { title: "More dates", pop: () => popMore(state, "him"), stage: keep(STAGE2, "intro"), next: "intro-booked" },
   "intro-ask":    { title: "Ask for another time", pop: () => popAsk(state, "him"), stage: keep(STAGE2, "intro"), next: "intro-waiting" },
   "intro-waiting": { title: "Waiting to confirm", pop: () => popWaiting(state, "him"), stage: () => "introRequested", next: "intro-booked" },
   "intro-booked": { group: "Intro call", title: "Intro call confirmed", pop: () => popBooked(state, "him"), stage: () => "introBooked" },
@@ -84,6 +90,13 @@ const STEPS = {
   "all-set":      { group: "First task", title: "Both calls done", pop: popAllSet, stage: () => "done" },
   audit:          { group: "First task", title: "Research audit", page: "audit", stage: keep(ANY, "done") },
 
+  "edge-many":    { group: "Edge cases", title: "Many free times", scenario: "many" },
+  "edge-one":     { group: "Edge cases", title: "Only one free time", scenario: "one" },
+  "edge-none":    { group: "Edge cases", title: "No free times", scenario: "none" },
+  "edge-taken":   { group: "Edge cases", title: "Time just taken", scenario: "taken" },
+  "edge-loading": { group: "Edge cases", title: "Times loading", scenario: "loading" },
+  "edge-error":   { group: "Edge cases", title: "Times didn’t load", scenario: "error" },
+
   "home-new":            { group: "Home page versions", title: "Call not booked", home: "new", next: "pick" },
   "home-requested":      { group: "Home page versions", title: "Waiting for Neha", home: "requested", next: "booked" },
   "home-booked":         { group: "Home page versions", title: "Call booked", home: "booked" },
@@ -92,6 +105,8 @@ const STEPS = {
   "home-introBooked":    { group: "Home page versions", title: "Intro call booked", home: "introBooked" },
   "home-done":           { group: "Home page versions", title: "Both calls done", home: "done" },
 };
+Object.values(STEPS).forEach((s) => { if (s.scenario) Object.assign(s, { pop: () => popPick(state, "neha"), stage: () => "new", next: s.scenario === "none" ? "ask" : "booked" }); });
+const ORDER = Object.keys(STEPS);
 /* The straight path through the demo, used by the Back and Next buttons in the bar. */
 const PATH = ["email", "welcome", "plan", "next", "pick", "booked", "home-booked", "call", "expert", "intro-pick", "intro-booked", "home-introBooked", "feedback", "q1", "q2", "q3", "comment", "thanks", "all-set", "audit", "home-done"];
 
@@ -105,6 +120,8 @@ let shownHome = null;
 /* Jumping straight to a later step fills in the earlier choices with the Figma sample. */
 function fillSample(id) {
   const s = STEPS[id];
+  state.scenario = s.scenario || null;
+  if (s.scenario) { state.missed = null; state.day.neha = null; state.draft.neha = null; }
   const stage = s.home || s.stage();
   if ((["booked", ...STAGE2, "done"].includes(stage) || id === "missed") && !state.slot.neha) state.slot.neha = { ...PEOPLE.neha.sample };
   if (["introBooked", "done"].includes(stage) && !state.slot.him) state.slot.him = { ...PEOPLE.him.sample };
@@ -112,7 +129,7 @@ function fillSample(id) {
   if (ask && !state.request[ask].days) Object.assign(state.request[ask], { days: "Weekdays", part: "Evening" });
   if (id === "missed") { state.missed = { ...state.slot.neha }; state.day.neha = null; state.draft.neha = null; }
   else if (s.group === "Welcome" || id === "home-new") state.missed = null;
-  if (/pick$|more$/.test(id)) readyPicker(id.startsWith("intro") ? "him" : "neha");
+  if (/pick$/.test(id) || s.scenario) readyPicker(id.startsWith("intro") ? "him" : "neha");
   return stage;
 }
 
@@ -150,7 +167,7 @@ function show(id) {
   }
   menu(false);
 
-  if (step.pop) openPop(step.pop(), PATH.indexOf(id) < PATH.indexOf(before) && PATH.indexOf(id) >= 0);
+  if (step.pop) openPop(step.pop(), ORDER.indexOf(id) < ORDER.indexOf(before));
   else closePop();
   drawBar();
   document.title = `${step.title} · Ambitio paid onboarding demo`;
@@ -158,51 +175,97 @@ function show(id) {
 
 /* ---------- Pop-ups ---------- */
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
+const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";        // things that appear
+const GLIDE = "cubic-bezier(0.32, 0.72, 0, 1)";       // the pop-up changing size
 
-function stepDots(p, forward) {
-  const of = p.of || 3;
-  return `<div class="seg" role="img" aria-label="Step ${p.step} of ${of}">${Array.from({ length: of }, (_, i) => `<i class="${i < p.step ? "is-on" : ""} ${forward && i === p.step - 1 ? "is-now" : ""}"></i>`).join("")}</div>`;
+function frame(p) {
+  const bar = p.of
+    ? `<div class="bar" role="img" aria-label="Step ${p.step} of ${p.of}"><i style="--p:${(p.step / p.of) * 100}%"></i></div>`
+    : '<div class="dash"></div>';
+  const head = p.head ? `<header class="pop__head"><h2 id="pop-title">${p.head}</h2>${p.sub ? `<p>${p.sub}</p>` : ""}${bar}</header>` : "";
+  return `${head}<div class="pop__body">${p.body}</div>${p.foot ? `<div class="pop__foot">${footHTML(p)}</div>` : ""}`;
 }
-function mainHTML(p, forward) {
-  return `<div class="pop__top">${p.step ? stepDots(p, forward) : p.pill || "<span></span>"}<button class="pop__x" type="button" data-act="close" aria-label="Close">${icon("close")}</button></div>
-    <div class="pop__body ${p.mid ? "pop__body--mid" : ""}">${p.body}</div>
-    ${p.foot ? `<div class="pop__foot">${p.foot}</div>` : ""}`;
-}
+/* Multi-step pop-ups show "2 of 4" between the two buttons, as in the feedback pop-up. */
+const footHTML = (p) => (p.of ? p.foot.replace("</button>", `</button><span class="pop__count" aria-hidden="true">${p.step} of ${p.of}</span>`) : p.foot);
 
-/* One pop-up stays open for the whole flow. The picture changes only when the step has a new one,
-   and the content moves a little in the direction you are going. */
+/* The same white box stays on screen for the whole flow. Only its size and content change. */
 function openPop(p, back) {
   const kind = p.kind || "task";
   let pop = $(".overlay:not(.is-closing) .pop", layer);
-  const fresh = !pop;
-  if (fresh) {
-    layer.innerHTML = '<div class="overlay"><div class="overlay__scrim" data-act="close"></div><section class="pop" role="dialog" aria-modal="true" aria-labelledby="pop-title" tabindex="-1"><div class="pop__stage" aria-hidden="true"></div><div class="pop__main"></div></section></div>';
+  if (!pop) {
+    layer.innerHTML = `<div class="overlay"><div class="overlay__scrim" data-act="close"></div>
+      <section class="pop is-first" role="dialog" aria-modal="true" aria-labelledby="pop-title" tabindex="-1">
+        <button class="pop__x" type="button" data-act="close" aria-label="Close">${icon("close")}</button>
+        <div class="pop__main"></div>
+      </section></div>`;
     pop = $(".pop", layer);
-  }
-  pop.dataset.kind = kind;
-
-  const main = $(".pop__main", pop);
-  main.innerHTML = mainHTML(p, !back);
-  main.classList.remove("go-first", "go-fwd", "go-back");
-  main.getBoundingClientRect();
-  main.classList.add(fresh ? "go-first" : back ? "go-back" : "go-fwd");
-
-  const stage = $(".pop__stage", pop);
-  if (stage.dataset.key !== p.art.key) {
-    const old = [...stage.children];
-    stage.insertAdjacentHTML("beforeend", p.art.html);
-    stage.dataset.key = p.art.key;
-    const art = stage.lastElementChild;
-    if (!fresh) art.classList.add("is-in");
-    if (p.ticket) setTicket(p.ticket, true);
-    old.forEach((el) => { el.classList.add("is-out"); setTimeout(() => el.remove(), calm() ? 0 : 520); });
-    tilt($("[data-tilt]", art));
-  } else if (p.ticket) setTicket(p.ticket);
+    pop.dataset.kind = kind;
+    $(".pop__main", pop).innerHTML = frame(p);
+  } else changePop(pop, kind, p, back);
 
   root.inert = true;
   document.documentElement.style.overflow = "hidden";
   pop.focus({ preventScroll: true });
+}
+
+/* Change the size of the pop-up smoothly. Starts from what is on screen now, so fast clicks never jump. */
+let sizing = null;
+function resize(pop, change) {
+  const from = { width: pop.offsetWidth, height: pop.offsetHeight };
+  if (sizing) { sizing.cancel(); sizing = null; }
+  pop.classList.remove("is-sizing");
+  change();
+  const to = { width: pop.offsetWidth, height: pop.offsetHeight };
+  if (calm() || (from.width === to.width && from.height === to.height)) return to;
+  const px = (o) => ({ width: o.width + "px", height: o.height + "px" });
+  pop.classList.add("is-sizing");
+  const mine = pop.animate([px(from), px(to)], { duration: 340, easing: GLIDE });
+  sizing = mine;
+  mine.onfinish = () => { if (sizing === mine) { sizing = null; pop.classList.remove("is-sizing"); } };
+  return to;
+}
+
+function changePop(pop, kind, p, back) {
+  const sameShape = kind === "task" && pop.dataset.kind === "task";
+  const wide = pop.offsetWidth;
+  const old = $(".pop__main:not(.is-old)", pop);
+  const was = { head: $(".pop__head h2", old)?.textContent, bar: $(".bar i", old)?.style.getPropertyValue("--p"), go: $(".btn--primary", old)?.textContent };
+  const high = old.offsetHeight;
+  const scrolled = $(".pop__body", old).scrollTop;
+  pop.querySelectorAll(".is-old").forEach((x) => x.remove());
+  pop.classList.remove("is-first");
+
+  const main = document.createElement("div");
+  main.className = "pop__main";
+  main.innerHTML = frame(p);
+  const to = resize(pop, () => {
+    old.classList.add("is-old");
+    old.dataset.kind = pop.dataset.kind;
+    pop.append(main);
+    pop.dataset.kind = kind;
+  });
+  if (calm()) { old.remove(); main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 }); return; }
+
+  /* The old content leaves fast and stays its own size, so nothing squashes. */
+  old.inert = true;
+  old.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
+  Object.assign(old.style, { width: wide + "px", height: high + "px", transform: "translateX(-50%)" });
+  $(".pop__body", old).scrollTop = scrolled;
+  if (sameShape) old.querySelectorAll(".pop__head, .pop__foot").forEach((x) => { x.style.visibility = "hidden"; });
+  old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: "ease-out", fill: "forwards" }).onfinish = () => old.remove();
+
+  /* The new content moves a little in the direction you are going. */
+  main.style.width = to.width + "px";
+  setTimeout(() => { main.style.width = ""; }, 360);
+  const enter = (el, x, delay = 0) => el && el.animate([{ opacity: 0, transform: `translateX(${x}px)` }, { opacity: 1, transform: "none" }], { duration: 280, delay, easing: EASE, fill: "backwards" });
+  if (!sameShape) return enter(main, 0, 70);
+  enter($(".pop__body", main), back ? -16 : 16, 60);
+  const title = $(".pop__head h2", main);
+  if (title.textContent !== was.head) enter(title, 0, 60);
+  const bar = $(".bar i", main);
+  if (bar && was.bar) bar.animate([{ clipPath: `inset(0 calc(100% - ${was.bar}) 0 0 round 22px)` }, { clipPath: `inset(0 calc(100% - ${bar.style.getPropertyValue("--p")}) 0 0 round 22px)` }], { duration: 420, easing: GLIDE });
+  const mainBtn = $(".btn--primary", main);
+  if (mainBtn.textContent !== was.go) mainBtn.animate([{ opacity: 0.5, offset: 0 }], { duration: 180, easing: "ease-out" });
 }
 
 function closePop() {
@@ -211,77 +274,21 @@ function closePop() {
   document.documentElement.style.overflow = "";
   if (!overlay) return;
   overlay.classList.add("is-closing");
-  setTimeout(() => overlay.remove(), calm() ? 0 : 200);
+  setTimeout(() => overlay.remove(), calm() ? 0 : 160);
   const h = $("h1", root);
   if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }
 
-/* The calendar page: turns to the new day, then fills in the time. */
-function setTicket(t, first) {
-  const el = $(".pop__stage", layer).lastElementChild.querySelector(".ticket");
-  const was = el.dataset.order || "";
-  const now = $(".page1:last-child", el);
-  if (now.innerHTML !== t.page) {
-    const turn = !first && now.innerHTML && !calm();
-    if (turn) {
-      const back = t.order && was && t.order < was;
-      const leaf = now.cloneNode(true);
-      leaf.classList.add("page1--leaf");
-      leaf.setAttribute("aria-hidden", "true");
-      if (back) leaf.innerHTML = t.page;
-      el.querySelectorAll(".page1--leaf").forEach((x) => x.remove());
-      now.before(leaf);
-      const up = { transform: "rotateX(88deg)", opacity: 0.4 }, down = { transform: "rotateX(0deg)", opacity: 1 };
-      const move = leaf.animate(back ? [up, down] : [down, up], { duration: 340, easing: back ? EASE : "cubic-bezier(0.4, 0, 0.2, 1)" });
-      if (back) move.onfinish = () => { now.innerHTML = t.page; leaf.remove(); };
-      else { now.innerHTML = t.page; move.onfinish = () => leaf.remove(); }
-    } else now.innerHTML = t.page;
-  }
-  el.dataset.order = t.order || "";
-  el.dataset.mode = t.mode;
-  el.closest(".art").dataset.mode = t.mode;
-  const line = $(".ticket__foot b", el);
-  if (line.textContent !== t.line) {
-    line.textContent = t.line;
-    if (!first && !calm()) line.animate([{ opacity: 0, transform: "translateY(6px)", filter: "blur(2px)" }, { opacity: 1, transform: "none", filter: "none" }], { duration: 220, easing: EASE });
-  }
-  line.classList.toggle("is-empty", !!t.empty);
-  $(".ticket__foot span", el).textContent = t.by;
-}
-
-/* The plan card leans a little towards the pointer. Mouse only, and not with reduced motion. */
-function tilt(el) {
-  if (!el || calm() || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-  const card = el.firstElementChild;
-  let want = [0, 0], at = [0, 0], frame = 0;
-  const step = () => {
-    at = at.map((v, i) => v + (want[i] - v) * 0.14);
-    card.style.transform = `rotateX(${at[1].toFixed(2)}deg) rotateY(${at[0].toFixed(2)}deg)`;
-    card.style.setProperty("--shine", `${50 + at[0] * 6}%`);
-    frame = Math.abs(want[0] - at[0]) + Math.abs(want[1] - at[1]) > 0.02 ? requestAnimationFrame(step) : 0;
-  };
-  const aim = (x, y) => { want = [x, y]; if (!frame) frame = requestAnimationFrame(step); };
-  el.addEventListener("pointermove", (e) => {
-    const r = el.getBoundingClientRect();
-    aim(((e.clientX - r.left) / r.width - 0.5) * 14, (0.5 - (e.clientY - r.top) / r.height) * 12);
-  });
-  el.addEventListener("pointerleave", () => aim(0, 0));
-}
-
-/* Redraw parts of the picker without moving the rest or losing keyboard focus. */
-function drawPicker(parts, focusSel) {
+/* Redraw only the times and the button, so the calendar stays still and keyboard focus is kept. */
+function drawTimes(fade) {
+  const pop = $(".overlay:not(.is-closing) .pop", layer);
   const person = whose();
-  const p = STEPS[current].pop();
-  if (parts.includes("days")) $(".strip", layer).innerHTML = dayStrip(state, person);
-  if (parts.includes("times")) {
-    const box = $(".times", layer);
-    box.innerHTML = `<legend class="sr">Time</legend>${timeRows(state, person)}`;
-    if (!calm()) box.animate([{ opacity: 0.2, filter: "blur(2px)" }, { opacity: 1, filter: "none" }], { duration: 180, easing: "ease-out" });
+  const box = $("#times", pop);
+  if (fade) {
+    resize(pop, () => { box.innerHTML = timeList(state, person); });
+    if (!calm()) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
   }
-  $(".pop__foot", layer).innerHTML = p.foot;
-  setTicket(p.ticket);
-  const el = focusSel && $(focusSel, layer);
-  if (el) el.focus({ preventScroll: true });
+  $("#confirm", pop).disabled = !state.draft[person];
 }
 
 /* ---------- Phone and tablet menu ---------- */
@@ -313,35 +320,46 @@ const ACTIONS = {
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.focus();
   },
-  week(el) {
-    if (!el.dataset.dir) return toast("Only this week is filled in for the demo.");
+  week() { toast("Only this week is filled in for the demo."); },
+  "plan-more"(el) {
+    state.planOpen = !state.planOpen;
+    el.setAttribute("aria-expanded", state.planOpen);
+    const list = $("#plan-more", layer);
+    resize($(".pop", layer), () => { list.hidden = !state.planOpen; });
+    if (state.planOpen && !calm()) list.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: EASE });
+  },
+  /* Moving to another month opens its first free day, so there are always times to choose from. */
+  month(el) {
     const person = whose();
     const dir = Number(el.dataset.dir);
-    const days = openDays(person);
-    state.day[person] = days[(Math.floor(days.indexOf(state.day[person]) / 5) + dir) * 5];
-    state.draft[person] = null;
-    drawPicker(["days", "times"], `[data-act="week"][data-dir="${dir}"]:not(:disabled)`);
-    if (!calm()) $(".strip__days", layer).animate([{ opacity: 0, transform: `translateX(${dir * 24}px)` }, { opacity: 1, transform: "none" }], { duration: 280, easing: EASE });
-  },
-  day(el) {
-    const person = whose();
-    state.day[person] = el.dataset.day;
-    state.draft[person] = null;
-    go(pre(person) + "pick");
-  },
-  month(el) {
     state.month = el.dataset.month;
-    const at = $(".pop__body", layer).scrollTop;
-    $(".pop__body", layer).innerHTML = STEPS[current].pop().body;
-    $(".pop__body", layer).scrollTop = at;
-    const same = $(`.month [aria-label="${el.getAttribute("aria-label")}"]:not(:disabled)`, layer) || $(".month .round:not(:disabled)", layer);
-    if (same) same.focus({ preventScroll: true });
+    state.day[person] = openDays(person).find((d) => d.startsWith(state.month));
+    state.draft[person] = null;
+    state.part = null;
+    const clip = $(".cal__clip", layer);
+    const old = $(".cal__grid:last-child", clip);
+    clip.querySelectorAll(".cal__grid:not(:last-child)").forEach((x) => x.remove());
+    const grid = old.cloneNode(false);
+    grid.innerHTML = monthGrid(state, person);
+    if (calm()) old.replaceWith(grid);
+    else {
+      old.querySelectorAll("input").forEach((x) => x.remove());
+      Object.assign(old.style, { position: "absolute", inset: "0 4px" });
+      clip.append(grid);
+      const move = { duration: 260, easing: EASE };
+      old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${dir * -32}px)` }], { ...move, duration: 160, fill: "forwards" }).onfinish = () => old.remove();
+      grid.animate([{ opacity: 0, transform: `translateX(${dir * 32}px)` }, { opacity: 1, transform: "none" }], move);
+    }
+    $(".cal__top", layer).innerHTML = monthTop(state, person);
+    ($(`.cal__nav[data-dir="${dir}"]:not(:disabled)`, layer) || $(".cal__nav:not(:disabled)", layer)).focus({ preventScroll: true });
+    drawTimes(true);
   },
-  quick(el) {
-    state.day.neha = el.dataset.day;
-    state.draft.neha = { day: el.dataset.day, time: el.dataset.time };
-    go("pick");
+  part(el) {
+    state.part = el.dataset.part;
+    drawTimes(true);
+    $(`[data-part="${state.part}"]`, layer).focus({ preventScroll: true });
   },
+  retry() { go("pick"); },
   book(el) {
     const person = el.dataset.person;
     state.slot[person] = { ...state.draft[person] };
@@ -394,16 +412,22 @@ document.addEventListener("change", (e) => {
   if (name === "day") {
     state.day[person] = value;
     state.draft[person] = null;
-    return drawPicker(["times"]);
+    state.part = null;
+    drawTimes(true);
+    /* On a small phone the times sit below the calendar, so bring them into view. */
+    const body = $(".pop__body", layer);
+    if (body.scrollHeight > body.clientHeight) body.scrollTo({ top: body.scrollHeight, behavior: calm() ? "auto" : "smooth" });
+    return;
   }
   if (name === "slot") {
     const [day, time] = value.split(" ");
     state.draft[person] = { day, time };
-    return drawPicker([]);
+    return drawTimes(false);
   }
   if (name === "days" || name === "part") {
     state.request[person][name] = value;
-    return drawPicker([]);
+    $("#confirm", layer).disabled = !state.request[person].days || !state.request[person].part;
+    return;
   }
   if (name === "rate") { state.rates[Number(current.slice(1)) - 1] = Number(value); $("#confirm", layer).disabled = false; }
   if (name === "reason") state.reasons = [...layer.querySelectorAll('[name="reason"]:checked')].map((i) => i.value);

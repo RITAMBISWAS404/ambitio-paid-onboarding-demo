@@ -38,13 +38,6 @@
     linear-gradient(#ffffff, #ffffff) padding-box,
     linear-gradient(180deg, #f6f5f5, #d4d4d4) border-box;
 }
-.btn--big {
-  height: 58px;
-  padding: 0 var(--s-8);
-  font-size: var(--t-18);
-  font-weight: 500;
-  border-width: 1.5px 0 4px;
-}
 .btn--dark {
   height: 35px;
   border: 1px solid #000000;

@@ -1,7 +1,6 @@
 /* The pages as HTML: app shell, home, first task, email. The pop-ups are in popups.js. */
 
 const img = (src, cls, size, alt = "") => `<img class="${cls}" src="${src}" style="--w:${size}px" width="${size}" height="${size}" alt="${alt}">`;
-const arrow = (name = "arrowNR") => `<span class="arr">${icon(name)}</span>`;
 
 /* ---------- Shared bits ---------- */
 const btnPrimary = (label, attrs, off) => `<button class="btn btn--primary" type="button" ${attrs} ${off ? "disabled" : ""}>${label}${icon("arrowNR")}</button>`;
@@ -87,86 +86,50 @@ function actionCard({ ic, title, red, body, right, attrs }) {
   </section>`;
 }
 
-function meetingCard({ person, line, strong, action, go }) {
-  const p = PEOPLE[person];
-  return `
-  <section class="card meet">
-    <h2 class="card__title">${icon("msgs")}Upcoming Meetings</h2>
-    <div class="dash"></div>
-    <div class="meet__card">
-      <div class="meet__row">${icon("videoGrey")}${p.call}${img(p.photo, "photo", 28)}</div>
-      <p>${strong ? `<b>${line}</b>` : line}</p>
-      <div class="meet__foot"><button class="link" type="button" data-go="${go}" data-from="home">${action}${icon("arrowR")}</button></div>
-    </div>
-  </section>`;
-}
-
-/* The banner at the top of the home page. It always holds the one thing to do next. */
-function nextCard({ art, lead, step, title, text, actions }) {
-  return `
-  <section class="card next" aria-label="Your next step">
-    <img class="next__art" src="assets/img/wide-${art}.webp" alt="">
-    ${lead}
-    <div class="next__body"><p class="next__step">${step}</p><h2>${title}</h2><p>${text}</p></div>
-    <div class="next__go">${actions}</div>
-  </section>`;
-}
-const darkBtn = (label, attrs) => `<button class="btn btn--dark" type="button" ${attrs}>${label}${icon("arrowNR")}</button>`;
-const lineBtn = (label, attrs) => `<button class="btn btn--line" type="button" ${attrs}>${label}</button>`;
-const leadPhoto = (person) => img(PEOPLE[person].photo, "photo next__photo", 64);
-const leadDate = (day) => { const d = toDate(day); return `<div class="date-tile"><small>${WEEKDAYS[d.getUTCDay()].slice(0, 3)}</small><b>${d.getUTCDate()}</b><small>${mon3(d)}</small></div>`; };
-
-/* What changes on the home page as the student moves through the two calls. */
-function homeParts(s) {
+/* The call card from the Stage 0 home. It is the only place on the page that talks about the call. */
+function callCard(s) {
   const person = s.stage.startsWith("intro") ? "him" : "neha";
   const p = PEOPLE[person];
-  const at = pre(person);
-  const step = person === "neha" ? "Step 1 of 3" : "Step 2 of 3";
-  const call = person === "neha" ? "onboarding call" : "intro call";
-  const from = 'data-from="home"';
-  const with_ = `With ${p.short}, ${p.role.toLowerCase()}`;
   const slot = s.slot[person];
-  const when = slot && `${dayNear(slot.day, nowFor(person).day)}, ${clock12(slot.time)}`;
-  const r = s.request[person];
-  if (s.stage === "requested" || s.stage === "introRequested") return {
-    next: { art: "clouds", lead: leadPhoto(person), step, title: `Waiting for ${p.short} to <span class="red">confirm</span>`, text: `You asked for ${r.days.toLowerCase()}, ${r.part.toLowerCase()}. We’ll email you as soon as your call is set.`, actions: lineBtn("Change request", `data-go="${at}ask" ${from}`) },
-    meet: { person, line: `Waiting for ${p.short} to confirm`, action: "Change request", go: at + "ask" },
-  };
-  if (s.stage === "booked" || s.stage === "introBooked") return {
-    next: { art: "clouds", lead: leadDate(slot.day), step, title: `${p.call} with <span class="red">${p.short}</span>`, text: `${when} IST. The invite and video link are in your email.`, actions: lineBtn("Reschedule", `data-go="${at}pick" ${from}`) + darkBtn("Add to calendar", `data-act="ics" data-person="${person}"`) },
-    meet: { person, line: when, strong: true, action: "Reschedule", go: at + "pick" },
-  };
-  return {
-    next: { art: "mountain", lead: leadPhoto(person), step, title: `Book your <span class="red">${call}</span>`, text: person === "neha" ? "Neha, your program manager, walks you through your plan and answers your questions." : "Him Kamei, your admissions expert, learns your goals and plans your applications with you.", actions: darkBtn("Pick a time", `data-go="${at}pick" ${from}`) },
-    meet: { person, line: with_, action: "Schedule call", go: at + "pick" },
-  };
+  const to = (step) => `data-go="${pre(person)}${step}" data-from="home"`;
+  const link = (label, step) => `<button class="link" type="button" ${to(step)}>${label}${icon("arrowR")}</button>`;
+  const state = /[rR]equested$/.test(s.stage)
+    ? { ic: "clock", line: `Waiting for ${p.short} to confirm`, act: link("Change request", "ask") }
+    : /[bB]ooked$/.test(s.stage)
+      ? { ic: "calendar", line: `${dayNear(slot.day, nowFor(person).day)}, ${clock12(slot.time)}`, act: link("Reschedule", "pick") }
+      : { line: `With ${p.name}, ${p.role.toLowerCase()}`, act: `<button class="btn btn--dark" type="button" ${to("pick")}>Pick a time${icon("arrowNR")}</button>` };
+  return `
+  <section class="card call" aria-label="${p.call}">
+    <div class="call__row">${icon("videoGrey")}<h2>${p.call}</h2>${img(p.photo, "photo", 28)}</div>
+    <p>${state.ic ? icon(state.ic) : ""}${state.line}</p>
+    <div class="call__foot">${state.act}</div>
+  </section>`;
 }
 
-const planChip = () => `<button class="plan-chip" type="button" data-act="outside">${icon("crown")}${PLAN.name}</button>`;
+/* A task in one row, as on the v3 home. */
+const taskRow = ({ ic, title, red, text, label, attrs }) => `
+  <section class="card task">${icon(ic)}<div><h2>${title} <span class="red">${red}</span></h2><p>${text}</p></div><button class="btn btn--dark" type="button" ${attrs}>${label}${icon("arrowNR")}</button></section>`;
 
 function viewHome(s) {
   if (s.stage === "done") return viewHomeDone();
-  const parts = homeParts(s);
-  const person = PEOPLE[parts.meet.person];
+  const person = PEOPLE[s.stage.startsWith("intro") ? "him" : "neha"];
   return `
   <header class="hello">
     <div>
       <h1><span class="grad trim">Hey ${STUDENT.name},</span><span class="trim">let’s get you set up</span></h1>
       <p class="trim">Two calls with your team, then your first task.</p>
     </div>
-    <div class="hello__tags">${planChip()}<div class="meter"><span class="ring"></span>84% Profile Complete</div></div>
+    <div class="meter"><span class="ring"></span>84% Profile Complete</div>
   </header>
-  ${nextCard(parts.next)}
   <div class="home">
     <div class="col">
       <div class="pair">
+        ${callCard(s)}
         ${actionCard({ ic: "cardResume", title: "Share your", red: "Resume and transcripts", body: `${person.short} will use them to prepare for your call.`, attrs: 'data-act="outside"' })}
-        ${actionCard({ ic: "cardAudit", title: "Run Your PhD", red: "Research Audit", body: "Get a structured snapshot of your research strength and funding readiness.", attrs: 'data-act="go-audit"' })}
       </div>
       ${askCard()}
     </div>
     <div class="col">
-      ${meetingCard(parts.meet)}
       <section class="card steps">
         <h2 class="card__title">${icon("route")}What Happens Next</h2>
         <div class="dash"></div>
@@ -187,7 +150,7 @@ function viewHomeDone() {
         <h1><span class="grad">Research Positioning:</span>Clarifying Your Research Direction</h1>
         <p>Sharpening your research focus to ensure strategic shortlisting and stronger admit chances.</p>
       </section>
-      ${nextCard({ art: "cap", lead: `<div class="next__icon">${icon("cardAudit")}</div>`, step: "Your first task", title: 'Run your PhD <span class="red">research audit</span>', text: "See where your profile is strong and what to work on first.", actions: darkBtn("Start task", 'data-go="audit"') })}
+      ${taskRow({ ic: "cardAudit", title: "Run Your PhD", red: "Research Audit", text: "See where your profile is strong and what to work on first.", label: "Start task", attrs: 'data-go="audit"' })}
       <div class="pair">
         <section class="card panel">
           <h2 class="card__title">${icon("profile")}Profile Strength<button type="button" data-act="outside" aria-label="About profile strength">${icon("info")}</button></h2>
