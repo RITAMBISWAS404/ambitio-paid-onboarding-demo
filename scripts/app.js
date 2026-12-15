@@ -110,6 +110,11 @@ const ORDER = Object.keys(STEPS);
 /* The straight path through the demo, used by the Back and Next buttons in the bar. */
 const PATH = ["email", "welcome", "plan", "next", "pick", "booked", "home-booked", "call", "expert", "intro-pick", "intro-booked", "home-introBooked", "feedback", "q1", "q2", "q3", "comment", "thanks", "all-set", "audit", "home-done"];
 
+/* Version 1 or 2. Add ?version=2 to the link to open version 2 straight away. */
+let version = new URLSearchParams(location.search).get("version") === "2" ? 2 : 1;
+const path = () => (version === 2 ? V2.path : PATH);
+const popOf = (id) => (version === 2 && V2.pops[id]) || STEPS[id].pop;
+
 const $ = (sel, root = document) => root.querySelector(sel);
 const root = $("#app");
 const layer = $("#layer");
@@ -138,6 +143,7 @@ const go = (id) => { const next = id === "home" ? homeId() : id; if ("#" + next 
 
 function show(id) {
   if (!STEPS[id]) id = "email";
+  if (version === 2 && V2.skip[id]) return location.replace("#" + V2.skip[id]);
   const step = STEPS[id];
   const before = current;
   if (!step.pop) state.from = null;
@@ -159,15 +165,15 @@ function show(id) {
       shownHome = null;
       window.scrollTo(0, 0);
     }
-    const key = page === "audit" ? "audit" : JSON.stringify([state.stage, state.slot]);
+    const key = page === "audit" ? "audit" : JSON.stringify([version, state.stage, state.slot]);
     if (shownHome !== key) {
-      $("#content").innerHTML = page === "audit" ? viewAudit() : viewHome(state);
+      $("#content").innerHTML = page === "audit" ? viewAudit() : version === 2 ? viewHome2(state) : viewHome(state);
       shownHome = key;
     }
   }
   menu(false);
 
-  if (step.pop) openPop(step.pop(), ORDER.indexOf(id) < ORDER.indexOf(before));
+  if (step.pop) openPop(popOf(id)(), ORDER.indexOf(id) < ORDER.indexOf(before));
   else closePop();
   drawBar();
   document.title = `${step.title} · Ambitio paid onboarding demo`;
@@ -183,7 +189,7 @@ function frame(p) {
     ? `<div class="bar" role="img" aria-label="Step ${p.step} of ${p.of}"><i style="--p:${(p.step / p.of) * 100}%"></i></div>`
     : '<div class="dash"></div>';
   const head = p.head ? `<header class="pop__head"><h2 id="pop-title">${p.head}</h2>${p.sub ? `<p>${p.sub}</p>` : ""}${bar}</header>` : "";
-  return `${head}<div class="pop__body">${p.body}</div>${p.foot ? `<div class="pop__foot">${footHTML(p)}</div>` : ""}`;
+  return `${p.host || ""}${head}<div class="pop__body ${p.cls || ""}">${p.body}</div>${p.foot ? `<div class="pop__foot">${footHTML(p)}</div>` : ""}`;
 }
 /* Multi-step pop-ups show "2 of 4" between the two buttons, as in the feedback pop-up. */
 const footHTML = (p) => (p.of ? p.foot.replace("</button>", `</button><span class="pop__count" aria-hidden="true">${p.step} of ${p.of}</span>`) : p.foot);
@@ -200,6 +206,7 @@ function openPop(p, back) {
       </section></div>`;
     pop = $(".pop", layer);
     pop.dataset.kind = kind;
+    $(".pop__main", pop).dataset.kind = kind;
     $(".pop__main", pop).innerHTML = frame(p);
   } else changePop(pop, kind, p, back);
 
@@ -226,7 +233,7 @@ function resize(pop, change) {
 }
 
 function changePop(pop, kind, p, back) {
-  const sameShape = kind === "task" && pop.dataset.kind === "task";
+  const sameShape = kind === pop.dataset.kind && (kind === "task" || kind === "call");
   const wide = pop.offsetWidth;
   const old = $(".pop__main:not(.is-old)", pop);
   const was = { head: $(".pop__head h2", old)?.textContent, bar: $(".bar i", old)?.style.getPropertyValue("--p"), go: $(".btn--primary", old)?.textContent };
@@ -237,10 +244,10 @@ function changePop(pop, kind, p, back) {
 
   const main = document.createElement("div");
   main.className = "pop__main";
+  main.dataset.kind = kind;
   main.innerHTML = frame(p);
   const to = resize(pop, () => {
     old.classList.add("is-old");
-    old.dataset.kind = pop.dataset.kind;
     pop.append(main);
     pop.dataset.kind = kind;
   });
@@ -251,7 +258,7 @@ function changePop(pop, kind, p, back) {
   old.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
   Object.assign(old.style, { width: wide + "px", height: high + "px", transform: "translateX(-50%)" });
   $(".pop__body", old).scrollTop = scrolled;
-  if (sameShape) old.querySelectorAll(".pop__head, .pop__foot").forEach((x) => { x.style.visibility = "hidden"; });
+  if (sameShape) old.querySelectorAll(".host, .pop__head, .pop__foot").forEach((x) => { x.style.visibility = "hidden"; });
   old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: "ease-out", fill: "forwards" }).onfinish = () => old.remove();
 
   /* The new content moves a little in the direction you are going. */
@@ -261,7 +268,7 @@ function changePop(pop, kind, p, back) {
   if (!sameShape) return enter(main, 0, 70);
   enter($(".pop__body", main), back ? -16 : 16, 60);
   const title = $(".pop__head h2", main);
-  if (title.textContent !== was.head) enter(title, 0, 60);
+  if (title && title.textContent !== was.head) enter(title, 0, 60);
   const bar = $(".bar i", main);
   if (bar && was.bar) bar.animate([{ clipPath: `inset(0 calc(100% - ${was.bar}) 0 0 round 22px)` }, { clipPath: `inset(0 calc(100% - ${bar.style.getPropertyValue("--p")}) 0 0 round 22px)` }], { duration: 420, easing: GLIDE });
   const mainBtn = $(".btn--primary", main);
@@ -289,6 +296,7 @@ function drawTimes(fade) {
     if (!calm()) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
   }
   $("#confirm", pop).disabled = !state.draft[person];
+  drawWhen();
 }
 
 /* ---------- Phone and tablet menu ---------- */
@@ -324,8 +332,10 @@ const ACTIONS = {
   "plan-more"(el) {
     state.planOpen = !state.planOpen;
     el.setAttribute("aria-expanded", state.planOpen);
-    const list = $("#plan-more", layer);
-    resize($(".pop", layer), () => { list.hidden = !state.planOpen; });
+    const list = $("#plan-more");
+    const pop = el.closest(".pop");
+    const toggle = () => { list.hidden = !state.planOpen; };
+    if (pop) resize(pop, toggle); else toggle();
     if (state.planOpen && !calm()) list.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: EASE });
   },
   /* Moving to another month opens its first free day, so there are always times to choose from. */
@@ -375,9 +385,24 @@ const ACTIONS = {
     if (i < 2) go("q" + (i + 2));
     else go(state.rates.some((r) => r && r <= LOW_SCORE) ? "better" : "comment");
   },
+  /* Version 2: look at another step in the "first steps" card. */
+  setup(el) {
+    document.querySelectorAll('[data-act="setup"]').forEach((b) => b.setAttribute("aria-pressed", b === el));
+    const open = $("#setup-open");
+    open.innerHTML = setupOpen(setupSteps(state).list[el.dataset.i]);
+    open.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
+  },
+  version(el) {
+    version = Number(el.dataset.v);
+    const url = new URL(location.href);
+    if (version === 2) url.searchParams.set("version", "2"); else url.searchParams.delete("version");
+    try { history.replaceState(null, "", url); } catch { /* opened as a local file: the switch still works */ }
+    shownHome = null;
+    show(current);
+  },
   ics(el) { saveInvite(el.dataset.person); },
   restart() { location.hash = "email"; location.reload(); },
-  "bar-back"() { const i = PATH.indexOf(current); if (i > 0) go(PATH[i - 1]); else history.back(); },
+  "bar-back"() { const i = path().indexOf(current); if (i > 0) go(path()[i - 1]); else history.back(); },
   "bar-next"() { const id = nextId(); if (id) go(id); },
   "bar-steps"() { steps($("#demo-menu").hidden); },
   "bar-hide"() { bar(false); toast("Press D to bring the demo bar back."); },
@@ -427,6 +452,7 @@ document.addEventListener("change", (e) => {
   if (name === "days" || name === "part") {
     state.request[person][name] = value;
     $("#confirm", layer).disabled = !state.request[person].days || !state.request[person].part;
+    drawWhen();
     return;
   }
   if (name === "rate") { state.rates[Number(current.slice(1)) - 1] = Number(value); $("#confirm", layer).disabled = false; }
@@ -456,17 +482,18 @@ document.addEventListener("keydown", (e) => {
 function nextId() {
   const s = STEPS[current];
   if (s.next) return s.next;
-  return PATH[PATH.indexOf(current) + 1];
+  return path()[path().indexOf(current) + 1];
 }
 function drawBar() {
-  const i = PATH.indexOf(current);
+  const i = path().indexOf(current);
   const next = nextId();
   $("#demo-steps b").textContent = STEPS[current].title;
+  document.querySelectorAll(".demo__vs button").forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.v) === version));
   $("#demo-back").disabled = i === 0;
   $("#demo-next").disabled = !next;
   $("#demo-next span").textContent = next ? ": " + STEPS[next].title : "";
   const groups = {};
-  Object.entries(STEPS).forEach(([id, s]) => { if (s.group) (groups[s.group] ||= []).push([id, s.title]); });
+  Object.entries(STEPS).forEach(([id, s]) => { if (s.group && !(version === 2 && V2.skip[id])) (groups[s.group] ||= []).push([id, s.title]); });
   $("#demo-menu").innerHTML = Object.entries(groups).map(([g, list]) => `<section><h2>${g}</h2>${list.map(([id, t]) => `<button type="button" data-go="${id}" ${id === current ? 'aria-current="true"' : ""}>${t}</button>`).join("")}</section>`).join("")
     + "<p>Sample data only. Press D to hide or show this bar.</p>";
 }

@@ -1,0 +1,111 @@
+/* Version 2. Only what differs from version 1. Same colours, type, corners and buttons. */
+
+/* ---------- Person beside the calendar ---------- */
+.pop[data-kind="call"] { width: min(872px, 100%); }
+.pop__main[data-kind="call"] { display: grid; grid-template: auto minmax(0, 1fr) auto / 288px minmax(0, 1fr); }
+.pop__main[data-kind="call"] > .pop__head { grid-area: 1 / 2; }
+.pop__main[data-kind="call"] > .pop__body { grid-area: 2 / 2; }
+.pop__main[data-kind="call"] > .pop__body--result { grid-area: 1 / 2 / 3; }
+.pop__main[data-kind="call"] > .pop__foot { grid-area: 3 / 2; }
+
+.host {
+  grid-area: 1 / 1 / 4; position: relative; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; padding: 48px 24px 24px;
+  border-right: 1px solid var(--line-soft); background: var(--surface); text-align: center;
+}
+.host > :not(.glow) { position: relative; }
+.host__photo { box-shadow: 0 0 0 4px var(--white), 0 4px 16px rgb(75 3 6 / 0.14); }
+.host__who { margin-top: 18px; }
+.host__who h3 { font-size: var(--t-20); line-height: 28px; font-weight: 500; }
+.host__who p { line-height: 20px; color: var(--granite); }
+.host__about { max-width: 224px; margin: 12px 0 24px; line-height: 20px; color: var(--grey); text-wrap: balance; }
+.host__when { width: 100%; margin-top: auto; padding: 16px; border: 1px solid var(--line-soft); border-radius: var(--r-12); background: var(--white); text-align: left; }
+.host__when h4 { font-size: var(--t-13); line-height: 18px; font-weight: 500; color: var(--grey); }
+.host__when li { display: flex; align-items: center; gap: var(--s-2); margin-top: 10px; line-height: 20px; font-weight: 500; }
+.host__when svg { flex: none; width: 18px; height: 18px; }
+.host__when .is-empty { font-weight: 400; color: var(--grey); }
+.host__when .is-empty svg { filter: grayscale(1); opacity: 0.5; }
+
+.pop__body--result { display: flex; flex-direction: column; align-items: center; justify-content: center; padding-block: 64px 40px; text-align: center; }
+.pop__body--result > * { flex: none; }
+.pop__body--result h2 { margin-top: 28px; font-size: var(--t-20); line-height: 28px; font-weight: 500; color: var(--carbon); }
+.pop__body--result h2 + p { max-width: 400px; margin-top: 4px; font-size: var(--t-16); line-height: 24px; color: var(--granite); text-wrap: balance; }
+.pop__body--result .when { display: none; }
+.pop__body--result .okay { animation: okay 360ms var(--ease-pop) 80ms both; }
+.pop__body--result .okay svg { animation: draw 260ms var(--ease-pop) 280ms both; }
+.pop__main[data-kind="call"] > .pop__body--result + .pop__foot .btn { flex: 1 1 0; min-width: 0; }
+
+/* ---------- Welcome: one button, one quiet way out ---------- */
+.moment__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: 32px; }
+.pop__main[data-kind="moment"] .moment__acts .btn { margin-top: 0; }
+
+/* ---------- Home: your first steps ---------- */
+.setup { padding: 18px 17px 17px; }
+.setup .card__title span { margin-left: auto; font-size: var(--t-14); color: var(--grey); font-variant-numeric: tabular-nums; }
+.setup__grid { display: grid; grid-template-columns: minmax(200px, 5fr) 8fr; gap: var(--s-4); margin-top: 16px; }
+.setup__list { display: grid; gap: 4px; align-content: start; }
+.setup__list button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: var(--r-12); text-align: left; transition: background-color var(--d-1) ease, transform var(--d-1) var(--ease-pop); }
+.setup__list button:active { transform: scale(0.98); }
+.setup__list button[aria-pressed="true"] { background: var(--canvas); }
+@media (hover: hover) { .setup__list button:hover { background: var(--canvas); } }
+.setup__list span { font-size: var(--t-13); line-height: 18px; color: var(--grey); }
+.setup__list b { display: block; font-size: var(--t-14); line-height: 20px; font-weight: 500; color: var(--carbon); }
+.setup__list i { flex: none; display: grid; place-items: center; width: 12px; height: 12px; margin: 0 4px; border-radius: 50%; background: linear-gradient(180deg, #d4d4d4, #b4b4b4); box-shadow: 0 0 0 4px #f0f0f0; }
+.setup__list .is-now i { background: var(--grad-red-down); box-shadow: 0 0 0 4px #fbe9ea; }
+.setup__list .is-done i { width: 20px; height: 20px; margin: 0; background: var(--success); box-shadow: none; }
+.setup__list .is-done svg { width: 10px; height: auto; }
+
+.setup__open { display: grid; align-items: center; padding: 20px; border: 1px solid var(--line-soft); border-radius: var(--r-12); background: var(--surface); }
+.setup__main { display: flex; align-items: flex-start; gap: var(--s-4); }
+.setup__main > .photo, .setup__main > svg { flex: none; }
+.setup__main > svg { width: 56px; height: 56px; }
+.setup__main h3 { font-size: var(--t-16); line-height: 24px; font-weight: 500; color: var(--carbon); }
+.setup__main p { margin-top: 2px; line-height: 20px; color: var(--grey); text-wrap: pretty; }
+.setup__main .btn, .setup__main .link, .setup__main .pill { margin-top: 16px; }
+.setup__share { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 16px; padding: 14px 4px 0; border-top: 1px solid var(--whisper); text-align: left; }
+.setup__share svg:last-child { transition: transform var(--d-2) var(--ease-pop); }
+@media (hover: hover) { .setup__share:hover svg:last-child { transform: translateX(3px); } }
+.setup__share > span { flex: 1; font-size: var(--t-13); line-height: 18px; color: var(--grey); }
+.setup__share b { display: block; font-size: var(--t-14); line-height: 20px; font-weight: 500; color: var(--carbon); }
+.setup__share > svg:first-child { width: 32px; height: 32px; }
+
+/* ---------- Home: your plan ---------- */
+.myplan { padding: 18px 17px 16px; }
+.myplan dl { display: grid; gap: 10px; margin-top: 14px; }
+.myplan .ticks { grid-template-columns: 1fr; }
+.myplan dl > div { display: flex; justify-content: space-between; line-height: 20px; }
+.myplan dt { color: var(--grey); }
+.myplan dd { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* ---------- Version switch in the demo bar (not part of the product) ---------- */
+.demo__vs { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: rgb(255 255 255 / 0.1); }
+.demo .demo__vs button { height: 24px; padding: 0 9px; color: #bcbcc0; }
+.demo .demo__vs button[aria-pressed="true"] { background: #ffffff; color: #17181a; }
+
+/* ---------- Tablet ---------- */
+@media (max-width: 899px) { .pop__main[data-kind="call"] { grid-template-columns: 244px minmax(0, 1fr); } .host { padding-inline: 20px; } }
+@media (max-width: 899px) and (min-width: 768px) { .pop[data-kind="call"] { --pad: 24px; } }
+
+/* ---------- Narrow: the person becomes one slim row on top ---------- */
+@media (max-width: 767px) {
+  .pop[data-kind="call"] { width: min(560px, 100%); }
+  .pop__main[data-kind="call"] { display: flex; }
+  .host { flex: none; flex-direction: row; gap: 12px; padding: 16px 64px 14px var(--pad); border-right: 0; border-bottom: 1px solid var(--line-soft); text-align: left; }
+  .host__photo { width: 40px; height: 40px; box-shadow: 0 0 0 2px var(--white); }
+  .host__who { margin: 0; }
+  .host__who h3 { font-size: var(--t-16); line-height: 22px; }
+  .host__who p { font-size: var(--t-13); line-height: 18px; }
+  .host__about, .host__when { display: none; }
+  .pop__main[data-kind="call"] > .pop__head { padding-top: 14px; }
+  .pop__main[data-kind="call"] > .pop__head h2 { padding: 0; text-align: left; }
+  .pop__main[data-kind="call"] > .pop__head p { text-align: left; }
+  .pop__main[data-kind="call"] > .pop__head .dash { display: none; }
+  .pop__main[data-kind="call"] > .pop__body { padding-top: 16px; }
+  .pop__main[data-kind="call"] > .pop__body--result { padding-block: 32px 24px; }
+  .pop__body--result .when { display: flex; }
+  .moment__acts { width: 100%; flex-direction: column; margin-top: 24px; }
+  .setup__grid { grid-template-columns: 1fr; }
+  .setup__open { order: -1; }      /* the thing to do comes first on a small screen */
+}
+@media (max-width: 599px) { .setup__main .btn { height: 44px; } }
+@media (max-width: 479px) { .demo .demo__vs button { padding: 0 7px; } .demo .demo__vs span { display: none; } }
