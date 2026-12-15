@@ -104,8 +104,9 @@
   .pop__main[data-kind="call"] > .pop__body--result { padding-block: 32px 24px; }
   .pop__body--result .when { display: flex; }
   .moment__acts { width: 100%; flex-direction: column; margin-top: 24px; }
-  .setup__grid { grid-template-columns: 1fr; }
+  .setup__grid { grid-template-columns: minmax(0, 1fr); }
   .setup__open { order: -1; }      /* the thing to do comes first on a small screen */
 }
 @media (max-width: 599px) { .setup__main .btn { height: 44px; } }
+@media (max-width: 319px) { .setup__open { padding: 16px; } .setup__main { gap: 12px; } .setup__main > .photo, .setup__main > svg { width: 40px; height: 40px; } }
 @media (max-width: 479px) { .demo .demo__vs button { padding: 0 7px; } .demo .demo__vs span { display: none; } }
