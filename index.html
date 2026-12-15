@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Ambitio paid onboarding demo</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/HostGrotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles/tokens.css?v=3">
+  <link rel="stylesheet" href="styles/components.css?v=3">
+  <link rel="stylesheet" href="styles/screens.css?v=3">
+  <link rel="stylesheet" href="styles/popups.css?v=3">
+</head>
+<body>
+  <!-- Demo bar: helps you move around. It is not part of the product. -->
+  <div class="demo" role="toolbar" aria-label="Demo controls">
+    <span class="demo__tag">Demo</span>
+    <button id="demo-steps" type="button" data-act="bar-steps" aria-expanded="false" aria-controls="demo-menu"><b style="font-weight:500"></b><span aria-hidden="true">▾</span></button>
+    <div class="demo__right">
+      <button class="wide" type="button" data-act="restart">Restart</button>
+      <button class="wide" type="button" data-act="bar-hide">Hide</button>
+      <button id="demo-back" type="button" data-act="bar-back" aria-label="Previous step">←</button>
+      <button id="demo-next" class="demo__next" type="button" data-act="bar-next"><i style="font-style:normal">Next<span class="wide"></span></i>→</button>
+    </div>
+  </div>
+  <div id="demo-menu" class="demo__menu" hidden></div>
+
+  <div id="app"></div>
+  <div id="layer"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="scripts/icons.js?v=3"></script>
+  <script src="scripts/data.js?v=3"></script>
+  <script src="scripts/dates.js?v=3"></script>
+  <script src="scripts/views.js?v=3"></script>
+  <script src="scripts/popups.js?v=3"></script>
+  <script src="scripts/app.js?v=3"></script>
+</body>
+</html>

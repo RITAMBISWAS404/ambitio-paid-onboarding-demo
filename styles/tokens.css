@@ -1,0 +1,187 @@
+/* Ambitio web design tokens for the paid onboarding demo.
+   Values come from three places that agree with each other:
+   1. Figma v3 (paid onboarding, web)
+   2. 03 Design standards/DESIGN.md
+   3. 05 Products/Student dashboard (web)/Student dashboard - how it is built.md
+   Colour names follow the live dashboard (primary, carbon, granite, whisper). */
+
+@font-face {
+  font-family: "Host Grotesk";
+  src: url("../assets/fonts/HostGrotesk-latin.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* This second file holds the rupee sign. */
+@font-face {
+  font-family: "Host Grotesk";
+  src: url("../assets/fonts/HostGrotesk-latin-ext.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4;
+}
+/* One accent phrase only: "your dream PhD admit". */
+@font-face {
+  font-family: "WS Paradose";
+  src: url("../assets/fonts/WsParadose-Italic.ttf") format("truetype");
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  --font: "Host Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-accent: "WS Paradose", "Host Grotesk", serif;
+
+  /* Colour: brand */
+  --primary: #b1060f;
+  --primary-deep: #4b0306;
+  --grad-red: linear-gradient(90deg, #b1060f, #4b0306);
+  --grad-red-down: linear-gradient(180deg, #b1060f, #4b0306);
+  --grad-accent: linear-gradient(90deg, #b10612 0%, #8a0007 34%, #8a0007 68%, #b10612 100%);
+
+  /* Colour: text */
+  --black: #000000;
+  --carbon: #212121;
+  --carbon-2: #242424;
+  --slate: #575757;
+  --granite: #696969;
+  --grey: #7a7a7a;
+  --mist: #aaaaaa;
+
+  /* Colour: surfaces and lines */
+  --white: #ffffff;
+  --canvas: #f5f5f5;
+  --surface: #fafafa;
+  --whisper: #e7e7e7;
+  --line-soft: #f0f0f0;
+  --line-card: #f7f7f7;
+  --field: #d9d9d9;
+  --success: #0fa958;
+  --scrim: rgb(33 33 33 / 0.3);
+
+  /* Type: 12 14 16 18 20 24, plus 13 and 15 used in pop-ups */
+  --t-12: 12px;
+  --t-13: 13px;
+  --t-14: 14px;
+  --t-15: 15px;
+  --t-16: 16px;
+  --t-18: 18px;
+  --t-20: 20px;
+  --t-22: 22px;
+  --t-24: 24px;
+  --t-40: 40px;
+
+  /* Space: 4px base */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 28px;
+  --s-8: 32px;
+  --s-12: 48px;
+
+  /* Radius */
+  --r-8: 8px;
+  --r-10: 10px;
+  --r-12: 12px;
+  --r-16: 16px;
+  --r-24: 24px;
+  --r-32: 32px;
+  --r-full: 999px;
+
+  /* Shadow */
+  --sh-card: 0 1px 1px rgb(0 0 0 / 0.05), 0 0 2px rgb(34 42 53 / 0.05), 0 4px 6px rgb(34 42 53 / 0.04);
+  --sh-nav: 0 1px 3px rgb(14 18 27 / 0.12);
+  --sh-page: 0 4px 12px rgb(0 0 0 / 0.04);
+  --sh-pop: 0 4px 12px rgb(0 0 0 / 0.12);
+  --sh-moment: 0 0 6px rgb(0 0 0 / 0.05), 0 6px 24px rgb(0 0 0 / 0.2);
+
+  /* Layout */
+  --sidebar: 272px;
+  --gutter: 20px;
+  --grid: 17px;
+  --demo-h: 40px;
+
+  /* Motion: 120 to 180 for small things, 220 to 320 for sheets, never over 400 */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --d-1: 120ms;
+  --d-2: 180ms;
+  --d-3: 280ms;
+}
+
+html[data-bar="off"] { --demo-h: 0px; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+html, body { margin: 0; min-height: 100%; }
+
+body {
+  font-family: var(--font);
+  font-size: var(--t-14);
+  line-height: 1.4;
+  color: var(--carbon);
+  background: var(--canvas);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; }
+h1, h2, h3, h4 { font-weight: 500; font-size: inherit; }
+ul, ol { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+legend { padding: 0; }
+img, svg { display: block; max-width: none; flex: none; }
+button, input, textarea, select { font: inherit; color: inherit; letter-spacing: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: not-allowed; }
+a { color: inherit; }
+textarea { resize: none; }
+[hidden] { display: none !important; }
+
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
+
+.sr {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Figma trims text to its capital letters. This does the same in the browser,
+   so the gaps between lines match the design. */
+.trim { text-box: trim-both cap alphabetic; }
+
+.grad {
+  background: var(--grad-red);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  width: fit-content;
+}
+/* A clipped gradient only paints inside its box, so leave room for letters like y and g. */
+.grad { padding-block: 0.1em 0.3em; margin-block: -0.1em -0.3em; }
+.red { color: var(--primary); }
+
+.ico {
+  display: inline-block;
+  flex: none;
+  width: var(--w, 18px);
+  height: var(--w, 18px);
+  background: currentColor;
+  -webkit-mask: var(--i) center / contain no-repeat;
+  mask: var(--i) center / contain no-repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}
