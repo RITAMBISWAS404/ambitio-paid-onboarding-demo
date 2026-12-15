@@ -12,6 +12,10 @@ const btnSecond = (label, attrs) => `<button class="btn btn--secondary" type="bu
 const btnDone = (label, attrs, off) => `<button class="btn btn--primary" type="button" ${attrs} ${off ? "disabled" : ""}>${label}</button>`;
 const pill = (text, ic) => `<span class="pill">${ic ? icon(ic) : '<i class="dot"></i>'}${text}</span>`;
 const pre = (person) => (person === "neha" ? "" : "intro-");
+/* Typed text goes back on screen as plain text, never as HTML. */
+const esc = (text) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+/* Back from "See all dates" or "Ask for a time": the same list you came from, edge cases included. */
+const pickStep = (s, person) => (person === "neha" && s.scenario ? "edge-" + s.scenario : pre(person) + "pick");
 
 const note = ({ ic, photo, tag, title, text, more, foot }) => ({
   kind: "note",
@@ -54,13 +58,13 @@ const popPlan = (s) => ({
 const popNext = () => ({
   head: "What happens next", step: 2, of: 3,
   body: `<ol class="road">${ROAD.map(([title, text], i) => `<li ${i === 0 ? 'class="is-now"' : ""}><h3>${title}</h3><p>${text}</p></li>`).join("")}</ol>`,
-  foot: btnBack("plan") + btnPrimary("Book my first call", 'data-go="pick"'),
+  foot: btnBack("plan") + btnPrimary("Book my call", 'data-go="pick"'),
 });
 
 /* ---------- Pick a day and a time ---------- */
 /* Same layout as the web scheduling pop-up in Figma: the month on top, the times for that day below. */
-const isGuided = (s, person) => person === "neha" && s.from !== "home" && !s.missed;
-const backFrom = (s, person) => (s.from === "home" ? null : s.missed && person === "neha" ? "missed" : person === "neha" ? "next" : "expert");
+const isGuided = (s, person) => person === "neha" && s.from !== "home" && !s.missed.neha;
+const backFrom = (s, person) => (s.from === "home" ? null : s.missed[person] ? pre(person) + "missed" : person === "neha" ? "next" : "expert");
 const backOrCancel = (to) => (to ? btnBack(to) : btnSecond("Cancel", 'data-act="close"'));
 
 function monthGrid(s, person) {
@@ -152,9 +156,9 @@ function popAsk(s, person) {
       <div class="stack">
         <fieldset><legend>Which days work for you?</legend>${opts("days", DAY_TYPES)}</fieldset>
         <fieldset><legend>What time of day?</legend>${opts("part", DAY_PARTS.map((x) => x.name))}</fieldset>
-        <div><label class="label" for="ask-note">Anything ${p.short} should know?</label><textarea class="area" id="ask-note" name="note" rows="3" placeholder="Optional">${r.note}</textarea></div>
+        <div><label class="label" for="ask-note">Anything ${p.short} should know?</label><textarea class="area" id="ask-note" name="note" rows="3" placeholder="Optional">${esc(r.note)}</textarea></div>
       </div>`,
-    foot: btnBack(pre(person) + "pick") + btnDone("Send request", `data-act="request" data-person="${person}" id="confirm"`, !r.days || !r.part),
+    foot: btnBack(pickStep(s, person)) + btnDone("Send request", `data-act="request" data-person="${person}" id="confirm"`, !r.days || !r.part),
   };
 }
 
@@ -163,7 +167,7 @@ const popWaiting = (s, person) => result({
   title: `Waiting for ${PEOPLE[person].short} to confirm`,
   text: "We’ll email you as soon as your call is set.",
   when: [s.request[person].days, s.request[person].part],
-  foot: btnSecond("Change request", `data-go="${pre(person)}ask"`) + btnDone("Done", 'data-act="close"'),
+  foot: btnSecond("Change request", `data-go="${pre(person)}ask"`) + btnDone("Go to home", 'data-act="close"'),
 });
 
 const popBooked = (s, person) => result({
@@ -171,7 +175,7 @@ const popBooked = (s, person) => result({
   title: "Your call is confirmed",
   text: `The invite and video link for your call with ${PEOPLE[person].short} are in your email.`,
   when: [dayFull(s.slot[person].day), `${clock12(s.slot[person].time)} IST`],
-  foot: btnSecond("Add to calendar", `data-act="ics" data-person="${person}"`) + btnDone("Done", 'data-act="close"'),
+  foot: btnSecond("Add to calendar", `data-act="ics" data-person="${person}"`) + btnDone("Go to home", 'data-act="close"'),
 });
 
 /* ---------- Call day ---------- */
@@ -182,11 +186,11 @@ const popCall = () => note({
   foot: btnSecond("Reschedule", 'data-go="pick" data-from="home"') + btnPrimary("Join call", 'data-go="expert"'),
 });
 
-const popMissed = () => note({
-  ic: "popMissed", tag: pill("Onboarding call"),
+const popMissed = (person) => note({
+  ic: "popMissed", tag: pill(PEOPLE[person].call),
   title: "We missed you on the call",
-  text: "No problem. Pick a new time and Neha will start from the top.",
-  foot: btnSecond("Later", 'data-act="close"') + btnPrimary("Pick a new time", 'data-go="pick"'),
+  text: `No problem. Pick a new time and ${PEOPLE[person].short} will start from the top.`,
+  foot: btnSecond("Later", 'data-act="close"') + btnPrimary("Pick a new time", `data-go="${pre(person)}pick"`),
 });
 
 /* ---------- Meet your expert ---------- */
@@ -198,14 +202,18 @@ const popExpert = () => note({
 });
 
 /* ---------- Feedback ---------- */
-/* Taken from the Feedback system section as it is, so it is not redesigned here.
+/* Copied from the Feedback system section in Figma, with its written rules. The same in all three versions:
+   - "Later" shows the first time only, and leaves a card on the home page.
+   - An average below 5 asks what could have gone better, then whether someone should contact them.
+   - The thank-yous have no button. They close after 5 seconds (see closeSoon in app.js) or with the X.
    No stars or smileys next to the questions: they push people towards a high score. */
 const FB = "Intro call feedback";
-const popFeedback = () => note({
+const isLow = (s) => s.rates.reduce((a, b) => a + (b || 0), 0) / s.rates.length < LOW_AVERAGE;
+const popFeedback = (s) => note({
   ic: "popFeedback", tag: pill("Takes 2 minutes", "pill"),
   title: "Your intro call is done",
   text: "Tell us how it went with Him Kamei: what worked and what didn’t. Your honest answers shape how we support you from here.",
-  foot: btnSecond("Later", 'data-go="all-set"') + btnPrimary("Share feedback", 'data-go="q1"'),
+  foot: (s.later ? "" : btnSecond("Later", 'data-go="home-later"')) + btnPrimary("Share feedback", 'data-go="q1"'),
 });
 
 function popQuestion(s, i) {
@@ -221,27 +229,32 @@ function popQuestion(s, i) {
 const popComment = (s) => ({
   head: FB, step: 4, of: 4,
   body: `<div class="ask-one"><label for="fb-note">Is there anything about the call you’d like us to know?</label>
-    <textarea class="area" id="fb-note" name="comment" rows="5" placeholder="Optional. Share as much or as little as you like.">${s.comment}</textarea></div>`,
+    <textarea class="area" id="fb-note" name="comment" rows="5" placeholder="Optional. Share as much or as little as you like.">${esc(s.comment)}</textarea></div>`,
   foot: btnBack("q3") + btnPrimary("Submit feedback", 'data-go="thanks"'),
 });
 const popBetter = (s) => ({
   head: FB, step: 4, of: 4,
   body: `<fieldset class="ask-one"><legend>Thank you for being honest. What could have gone better?</legend>
     <div class="picks">${REASONS.map((r) => `<label class="choice reason"><input type="checkbox" name="reason" value="${r}" ${s.reasons.includes(r) ? "checked" : ""}><span>${r}</span></label>`).join("")}</div>
-    <textarea class="area" name="comment" aria-label="Tell us more" rows="3" placeholder="Optional. Tell us more, if you’d like.">${s.comment}</textarea></fieldset>`,
-  foot: btnBack("q3") + btnPrimary("Submit feedback", 'data-go="thanks"'),
+    <textarea class="area" name="comment" aria-label="Tell us more" rows="3" placeholder="Optional. Tell us more, if you’d like.">${esc(s.comment)}</textarea></fieldset>`,
+  foot: btnBack("q3") + btnPrimary("Submit feedback", 'data-go="contact"'),
 });
-const popThanks = () => note({
+const popContact = () => note({
   ic: "popThanks",
-  title: "Thank you for your feedback",
-  text: "Your feedback is with our team now. We’re constantly working to make your experience better, and this shapes what we do next.",
-  foot: btnPrimary("Continue", 'data-go="all-set"'),
+  title: "Thank you for telling us",
+  text: "We’re sorry this part fell short. A team lead will read your feedback personally.",
+  more: "Would you like someone to contact you about this?",
+  foot: btnSecond("No, thanks", 'data-go="contact-no"') + btnPrimary("Yes, contact me", 'data-go="contact-yes"'),
 });
+const ending = (title, text) => ({ ...note({ ic: "popThanks", title, text }), cls: "is-end" });
+const popThanks = () => ending("Thank you for your feedback", "Your feedback is with our team now. We’re constantly working to make your experience better, and this shapes what we do next.");
+const popContactYes = () => ending("We’ll reach out to you", "A team lead will contact you to understand what went wrong and how we can fix it.");
+const popContactNo = () => ending("Thank you for your feedback", "A team lead will still read it. If you change your mind, you can reach us anytime from Help.");
 
 /* ---------- First task ---------- */
 const popAllSet = () => note({
   ic: "sbAudit", tag: pill("Your first task"),
-  title: "Run your research profile audit",
-  text: "Both calls are done. See where you stand for funded PhD programs, and what to work on first.",
+  title: "You’re all set",
+  text: "Both calls are done. Next, run your research profile audit and see where you stand for funded PhD programs.",
   foot: btnSecond("Later", 'data-act="close"') + btnPrimary("Start my audit", 'data-go="audit"'),
 });

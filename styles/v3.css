@@ -110,14 +110,14 @@ html[data-v="3"] .pop[data-kind="task"] .pop__x { top: 33px; }
 
 /* ---------- Feedback system pop-ups ---------- */
 html[data-v="3"] .pop__main[data-kind="note"] .pop__foot .btn { border-radius: var(--r-10); }
-html[data-v="3"] .note__more { margin-top: 10px; font-size: var(--t-15); line-height: 21px; font-weight: 500; color: var(--carbon); text-wrap: balance; }
-html[data-v="3"] .pop__main[data-kind="note"] h2 + p:has(+ .note__more) { max-width: 384px; text-wrap: wrap; }
-html[data-v="3"] .pop__main[data-kind="note"]:has(.note__more) .pop__foot { margin-inline: 32px; padding: 30px 0 32px; }
-html[data-v="3"] .pop__main[data-kind="note"]:has(.note__more) .pop__body { padding-block: 46px 24px; }
-html[data-v="3"] .pop__main[data-kind="note"] .is-end { justify-content: center; min-height: 438px; padding-block: 40px 72px; }
-html[data-v="3"] .is-end .glow { --glow-h: 240px; }
-html[data-v="3"] .is-end h2 { font-size: var(--t-24); line-height: 34px; }
-html[data-v="3"] .is-end h2 + p { max-width: 480px; font-size: var(--t-16); line-height: 22px; }
+html[data-v] .note__more { margin-top: 10px; font-size: var(--t-15); line-height: 21px; font-weight: 500; color: var(--carbon); text-wrap: balance; }
+html[data-v] .pop__main[data-kind="note"] h2 + p:has(+ .note__more) { max-width: 384px; text-wrap: wrap; }
+html[data-v] .pop__main[data-kind="note"]:has(.note__more) .pop__foot { margin-inline: 32px; padding: 30px 0 32px; }
+html[data-v] .pop__main[data-kind="note"]:has(.note__more) .pop__body { padding-block: 46px 24px; }
+html[data-v] .pop__main[data-kind="note"] .is-end { justify-content: center; min-height: 438px; padding-block: 40px 72px; }
+html[data-v] .is-end .glow { --glow-h: 240px; }
+html[data-v] .is-end h2 { font-size: var(--t-24); line-height: 34px; }
+html[data-v] .is-end h2 + p { max-width: 480px; font-size: var(--t-16); line-height: 22px; }
 html[data-v="3"] .pop__main[data-kind="task"] .pop__head { padding-top: 32px; }
 html[data-v="3"] .pop__main[data-kind="task"] .pop__body { padding-block: 28px 36px; }
 html[data-v="3"] .pill + .ask-one { margin-top: 18px; }
@@ -134,17 +134,8 @@ html[data-v="3"] .call { padding: 12px 11px 11px; }
 html[data-v="3"] .call__row { gap: 4px; }
 html[data-v="3"] .call__row h2 { font-weight: 500; color: var(--black); }
 html[data-v="3"] .call__row svg { width: 20px; height: 20px; }
-html[data-v="3"] .call__foot { justify-content: space-between; }
-.link--soft { font-weight: 400; color: var(--grey); transition: color var(--d-1) ease; }
-@media (hover: hover) { .link--soft:hover { color: var(--carbon); } }
 
 /* Pending feedback card */
-.pending { padding: 14px; }
-.pending__top { display: flex; align-items: center; gap: 12px; }
-.pending__top > span { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid var(--line-soft); border-radius: var(--r-12); background: var(--surface); }
-.pending h2 { font-size: var(--t-16); line-height: 22px; font-weight: 500; color: var(--carbon); }
-.pending p { margin-top: 2px; line-height: 20px; color: var(--grey); }
-.pending .btn { width: 100%; margin-top: 14px; }
 
 /* ---------- Short laptop screens ---------- */
 @media (max-height: 840px) and (min-width: 600px) {
@@ -186,7 +177,7 @@ html[data-v="3"] .call__foot { justify-content: space-between; }
   .pop__main[data-kind="date"] .times { margin-top: 5px; }
   .pop__main[data-kind="date"] .aside { margin-top: 5px; }
   .pop__main[data-kind="book"] .is-result { padding-block: 32px 24px; }
-  html[data-v="3"] .pop__main[data-kind="note"] .is-end { min-height: 380px; }
+  html[data-v] .pop__main[data-kind="note"] .is-end { min-height: 380px; }
 }
 
 /* ---------- Tablet and phone ---------- */
@@ -236,9 +227,9 @@ html[data-v="3"] .call__foot { justify-content: space-between; }
   html[data-v="3"] .pop__main[data-kind="task"] .pop__body { padding-block: 20px 24px; }
   html[data-v="3"] .pop__main[data-kind="task"] .pop__foot { padding: 16px 0 20px; }
   html[data-v="3"] .pop__main[data-kind="task"] .btn--back { min-width: 0; }
-  html[data-v="3"] .pop__main[data-kind="note"] .is-end { min-height: 360px; padding: 40px 20px 56px; }
-  html[data-v="3"] .pop__main[data-kind="note"]:has(.note__more) .pop__foot { margin-inline: 20px; padding: 16px 0 20px; }
-  html[data-v="3"] .is-end h2 { font-size: var(--t-20); line-height: 28px; }
+  html[data-v] .pop__main[data-kind="note"] .is-end { min-height: 360px; padding: 40px 20px 56px; }
+  html[data-v] .pop__main[data-kind="note"]:has(.note__more) .pop__foot { margin-inline: 20px; padding: 16px 0 20px; }
+  html[data-v] .is-end h2 { font-size: var(--t-20); line-height: 28px; }
   html[data-v="3"] .hello h1 { row-gap: 14px; }
   html[data-v="3"] .call { padding: 14px 15px; }
   html[data-v="3"] .call__foot { margin-top: 24px; }

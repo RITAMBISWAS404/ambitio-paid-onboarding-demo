@@ -8,21 +8,22 @@ const state = {
   request: { neha: { days: null, part: null, note: "" }, him: { days: null, part: null, note: "" } },
   day: { neha: null, him: null },      // the day that is open in the picker
   month: "2026-12",                    // the month shown under "All dates"
-  missed: null,                        // the call the student missed, if any
+  missed: { neha: null, him: null },   // a missed call that still needs a new time
+  past: { neha: null, him: null },     // the last missed call. It moves "now" on, also after rebooking
   rates: [null, null, null],
   reasons: [],
   comment: "",
   planOpen: false,                     // "Everything included" is open
   part: null,                          // Morning, Afternoon or Evening, when a day has many times
   scenario: null,                      // an edge case from the demo menu
-  later: false,                        // Version 3: the student chose "Later" on the feedback pop-up
-  sent: false,                         // Version 3: feedback was sent
+  later: false,                        // the student chose "Later" on the feedback pop-up
+  sent: false,                         // feedback was sent
 };
 
 /* ---------- Free times ---------- */
 /* "Now" moves on with the story: after a missed call, and after the onboarding call for the expert. */
 function nowFor(person) {
-  const last = person === "him" ? state.slot.neha || PEOPLE.neha.sample : state.missed;
+  const last = state.past[person] || (person === "him" ? state.slot.neha || PEOPLE.neha.sample : null);
   return last ? { day: last.day, hour: Number(last.time.slice(0, 2)) + 1 } : { day: START_DAY, hour: START_HOUR };
 }
 function timesOn(person, day) {
@@ -74,7 +75,7 @@ const STEPS = {
   waiting:        { group: "Onboarding call", title: "Waiting to confirm", pop: () => popWaiting(state, "neha"), stage: () => "requested", next: "booked" },
   booked:         { group: "Onboarding call", title: "Call confirmed", pop: () => popBooked(state, "neha"), stage: () => "booked" },
   call:           { group: "Onboarding call", title: "Call starting", pop: popCall, stage: () => "booked" },
-  missed:         { group: "Onboarding call", title: "Missed call", pop: popMissed, stage: () => "new", next: "pick" },
+  missed:         { group: "Onboarding call", title: "Missed call", pop: () => popMissed("neha"), stage: () => "new", next: "pick" },
 
   expert:         { group: "Intro call", title: "Meet your expert", pop: popExpert, stage: () => "intro" },
   "intro-pick":   { group: "Intro call", title: "Pick a time", pop: () => popPick(state, "him"), stage: keep(STAGE2, "intro") },
@@ -83,16 +84,18 @@ const STEPS = {
   "intro-waiting": { title: "Waiting to confirm", pop: () => popWaiting(state, "him"), stage: () => "introRequested", next: "intro-booked" },
   "intro-booked": { group: "Intro call", title: "Intro call confirmed", pop: () => popBooked(state, "him"), stage: () => "introBooked" },
 
-  feedback:       { group: "Feedback", title: "Intro call is done", pop: popFeedback, stage: () => "introBooked" },
-  q1:             { group: "Feedback", title: "Question 1", pop: () => popQuestion(state, 0), stage: () => "introBooked" },
-  q2:             { group: "Feedback", title: "Question 2", pop: () => popQuestion(state, 1), stage: () => "introBooked" },
-  q3:             { group: "Feedback", title: "Question 3", pop: () => popQuestion(state, 2), stage: () => "introBooked" },
-  comment:        { group: "Feedback", title: "Anything to add", pop: () => popComment(state), stage: () => "introBooked" },
-  better:         { group: "Feedback", title: "After a low score", pop: () => popBetter(state), stage: () => "introBooked", next: "thanks" },
-  thanks:         { group: "Feedback", title: "Thank you", pop: popThanks, stage: () => "introBooked", close: "all-set" },
-  contact:        { group: "Feedback", title: "Contact me about it", stage: () => "done", next: "contact-yes", close: "all-set" },
-  "contact-yes":  { group: "Feedback", title: "Yes, contact me", stage: () => "done", next: "all-set", close: "all-set" },
-  "contact-no":   { group: "Feedback", title: "No, thanks", stage: () => "done", next: "all-set", close: "all-set" },
+  "intro-missed": { group: "Intro call", title: "Missed intro call", pop: () => popMissed("him"), stage: () => "intro", next: "intro-pick" },
+
+  feedback:       { group: "Feedback", title: "Intro call is done", pop: () => popFeedback(state), stage: () => "done", close: "home-later" },
+  q1:             { group: "Feedback", title: "Question 1", pop: () => popQuestion(state, 0), stage: () => "done", close: "home-later" },
+  q2:             { group: "Feedback", title: "Question 2", pop: () => popQuestion(state, 1), stage: () => "done", close: "home-later" },
+  q3:             { group: "Feedback", title: "Question 3", pop: () => popQuestion(state, 2), stage: () => "done", close: "home-later" },
+  comment:        { group: "Feedback", title: "Anything to add", pop: () => popComment(state), stage: () => "done", close: "home-later" },
+  better:         { group: "Feedback", title: "After a low score", pop: () => popBetter(state), stage: () => "done", next: "contact", close: "home-later" },
+  thanks:         { group: "Feedback", title: "Thank you", pop: popThanks, stage: () => "done", close: "all-set", auto: true },
+  contact:        { group: "Feedback", title: "Contact me about it", pop: popContact, stage: () => "done", next: "contact-yes", close: "all-set" },
+  "contact-yes":  { group: "Feedback", title: "Yes, contact me", pop: popContactYes, stage: () => "done", next: "all-set", close: "all-set", auto: true },
+  "contact-no":   { group: "Feedback", title: "No, thanks", pop: popContactNo, stage: () => "done", next: "all-set", close: "all-set", auto: true },
 
   "all-set":      { group: "First task", title: "Both calls done", pop: popAllSet, stage: () => "done" },
   audit:          { group: "First task", title: "Research audit", page: "audit", stage: keep(ANY, "done") },
@@ -127,9 +130,9 @@ const own = (what, id) => VERSIONS[version][what]?.[id];
 const path = () => VERSIONS[version].path;
 const popOf = (id) => own("pops", id) || STEPS[id].pop;
 /* Steps only Version 3 has, and where Versions 1 and 2 go instead. */
-const ONLY_3 = { dates: "pick", "intro-dates": "intro-pick", contact: "thanks", "contact-yes": "thanks", "contact-no": "thanks", "home-later": "home-done" };
+const ONLY_3 = { dates: "pick", "intro-dates": "intro-pick" };
 const skipTo = (id) => own("skip", id) || (version !== 3 && ONLY_3[id]);
-const waitingForFeedback = () => version === 3 && state.later && !state.sent;
+const waitingForFeedback = () => state.later && !state.sent;
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const root = $("#app");
@@ -138,22 +141,36 @@ let current = null;
 let shownPage = null;
 let shownHome = null;
 
+/* From these stages on, a call is booked. Before them it is not, so an old booking is cleared. */
+const BOOKED = { neha: ["booked", ...STAGE2, "done"], him: ["introBooked", "done"] };
+
 /* Jumping straight to a later step fills in the earlier choices with the Figma sample. */
 function fillSample(id) {
   const s = STEPS[id];
-  state.scenario = s.scenario || null;
-  if (s.scenario) { state.missed = null; state.day.neha = null; state.draft.neha = null; }
-  const stage = own("stage", id) || s.home || s.stage();
+  /* "Ask for a time" and "See all dates" keep the edge case you came from. */
+  const stays = ["ask", "dates"].includes(id) && ["many", "one", "taken", ...(id === "ask" ? ["none"] : [])].includes(state.scenario);
+  state.scenario = s.scenario || (stays ? state.scenario : null);
+  const stage = s.home || s.stage();
+
+  if (s.group === "Welcome" || s.scenario) { state.missed = { neha: null, him: null }; state.past = { neha: null, him: null }; }
+  if (id === "home-new") state.missed.neha = null;
+  if (id === "home-intro") state.missed.him = null;
+  const late = /missed$/.test(id) ? (id === "missed" ? "neha" : "him") : null;
+  if (late) state.missed[late] = state.past[late] = { ...(state.slot[late] || state.past[late] || PEOPLE[late].sample) };
+
+  for (const person of ["neha", "him"]) {
+    if (!BOOKED[person].includes(stage)) state.slot[person] = null;
+    else if (!state.slot[person]) state.slot[person] = { ...PEOPLE[person].sample };
+  }
+  if (late || s.scenario) { state.day[late || "neha"] = null; state.draft[late || "neha"] = null; }
+
   if (["home-introBooked", "home-done"].includes(id)) state.later = false;
-  if (id === "home-introBooked" && version === 3) { state.sent = false; state.rates = [null, null, null]; state.reasons = []; state.comment = ""; }
+  if (id === "home-introBooked") { state.sent = false; state.rates = [null, null, null]; state.reasons = []; state.comment = ""; }
   if (id === "home-later") { state.later = true; state.sent = false; }
   if (/^(thanks|contact)/.test(id)) state.sent = true;
-  if ((["booked", ...STAGE2, "done"].includes(stage) || id === "missed") && !state.slot.neha) state.slot.neha = { ...PEOPLE.neha.sample };
-  if (["introBooked", "done"].includes(stage) && !state.slot.him) state.slot.him = { ...PEOPLE.him.sample };
+
   const ask = stage === "requested" ? "neha" : stage === "introRequested" ? "him" : null;
   if (ask && !state.request[ask].days) Object.assign(state.request[ask], { days: "Weekdays", part: "Evening" });
-  if (id === "missed") { state.missed = { ...state.slot.neha }; state.day.neha = null; state.draft.neha = null; }
-  else if (s.group === "Welcome" || id === "home-new") state.missed = null;
   if (/(pick|dates)$/.test(id) || s.scenario) readyPicker(id.startsWith("intro") ? "him" : "neha");
   return stage;
 }
@@ -168,7 +185,7 @@ function show(id) {
   const step = STEPS[id];
   const pop = popOf(id);
   const before = current;
-  if (!pop) state.from = null;
+  if (!/(pick|dates|ask)$/.test(id)) state.from = null;   // "opened from the home page" only matters while booking
   state.stage = fillSample(id);
   current = id;
 
@@ -197,16 +214,16 @@ function show(id) {
 
   if (pop) openPop(pop(), ORDER.indexOf(id) < ORDER.indexOf(before));
   else closePop();
-  closeSoon(own("auto", id));
+  closeSoon(step.auto && step.close);
   drawBar();
   document.title = `${step.title} · Ambitio paid onboarding demo`;
 }
 
-/* A thank-you moves on by itself after 5 seconds, but never while the tab is in the background. */
+/* A thank-you moves on by itself after 5 seconds, but never while the tab is in the background or the demo menu is open. */
 let soon = null;
 function closeSoon(to) {
   clearTimeout(soon);
-  if (to) soon = setTimeout(() => (document.hidden ? closeSoon(to) : go(to)), 5000);
+  if (to) soon = setTimeout(() => (document.hidden || !$("#demo-menu").hidden ? closeSoon(to) : go(to)), 5000);
 }
 
 /* ---------- Pop-ups ---------- */
@@ -341,7 +358,7 @@ function menu(open) {
 
 /* ---------- Actions ---------- */
 const ACTIONS = {
-  close() { go(own("close", current) || STEPS[current].close || "home"); },
+  close() { go(STEPS[current].close || "home"); },
   "menu-open"() { menu(true); },
   "menu-close"() { menu(false); const b = $(".page__bar .menu"); if (b) b.focus(); },
   "go-home"() { go("home"); },
@@ -406,7 +423,8 @@ const ACTIONS = {
     state.slot[person] = { ...state.draft[person] };
     state.draft[person] = null;
     state.day[person] = null;
-    if (person === "neha") { state.missed = null; state.slot.him = null; state.draft.him = null; state.day.him = null; }
+    state.missed[person] = null;
+    if (person === "neha") { state.missed.him = null; state.past.him = null; state.draft.him = null; state.day.him = null; }
     state.from = null;
     go(person === "neha" ? "booked" : "intro-booked");
   },
@@ -414,7 +432,7 @@ const ACTIONS = {
   "rate-next"(el) {
     const i = Number(el.dataset.q);
     if (i < 2) go("q" + (i + 2));
-    else go((VERSIONS[version].low ? VERSIONS[version].low(state) : state.rates.some((r) => r && r <= LOW_SCORE)) ? "better" : "comment");
+    else go(isLow(state) ? "better" : "comment");
   },
   /* Version 2: look at another step in the "first steps" card. */
   setup(el) {
@@ -505,14 +523,14 @@ document.addEventListener("keydown", (e) => {
     else if ($(".overlay:not(.is-closing)", layer)) ACTIONS.close();
     else if ($("#side.is-open")) ACTIONS["menu-close"]();
   }
-  const typing = e.target.matches("textarea, select, input:not([type=radio]):not([type=checkbox])");
+  const typing = e.target.matches?.("textarea, select, input:not([type=radio]):not([type=checkbox])");
   if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "d") bar(document.documentElement.dataset.bar === "off");
 });
 
 /* ---------- Demo bar ---------- */
 function nextId() {
   const s = STEPS[current];
-  if (own("next", current) || s.next) return own("next", current) || s.next;
+  if (s.next) return s.next;
   return path()[path().indexOf(current) + 1];
 }
 function drawBar() {

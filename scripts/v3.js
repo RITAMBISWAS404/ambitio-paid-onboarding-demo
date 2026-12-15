@@ -17,15 +17,16 @@ const bookBtn = (s, person) => darkBtn(`${icon("calendar")}Schedule a call`, `da
 
 /* ---------- Your plan, and what happens next ---------- */
 /* The plan is the Apex Junior card from the pricing page: the same rows and the same ticks. */
-const popPlan3 = () => ({
+const count = (label) => PLAN.counts.find((c) => c.label === label).n;
+const popPlan3 = ([first, ...rest] = PLAN.includes) => ({
   kind: "steps", host: backTop("welcome"),
   head: "Your plan includes",
   sub: `<b>${PLAN.name}</b> is active. Here’s everything you can use.`,
   body: `
     <div class="box box--plan">
-      <ul class="rows"><li>${icon("doc")}<b>15</b>applications</li><li>${icon("video")}<b>10</b>admissions expert sessions</li></ul>
+      <ul class="rows"><li>${icon("doc")}<b>${count("Applications")}</b>applications</li><li>${icon("video")}<b>${count("Expert sessions")}</b>admissions expert sessions</li></ul>
       <h3>Includes</h3>
-      <ul class="incl">${["4 expert-reviewed applications", "2 research profile audits", "20 supervisor emails a month", "AI interview prep", "First drafts in 48h", "Chat support", "Post-admit support", "Valid for 9 months"].map((t) => `<li>${icon("tick")}${t}</li>`).join("")}</ul>
+      <ul class="incl">${[first, `${count("Profile audits")} research profile audits`, ...rest, `Valid for ${count("Valid for")}`].map((t) => `<li>${icon("tick")}${t}</li>`).join("")}</ul>
     </div>`,
   foot: btnPrimary("Continue", 'data-go="next"'),
 });
@@ -74,7 +75,7 @@ function popPick3(s, person) {
 
 /* ---------- All dates: the calendar from "Set up your Mock Interview" ---------- */
 const popDates3 = (s, person) => (openDays(person).length ? {
-  kind: "date", host: backTop(pre(person) + "pick"),
+  kind: "date", host: backTop(pickStep(s, person)),
   head: `<span>Set up your</span> ${CALL3[person]}`,
   body: `
     <div class="cal">
@@ -96,7 +97,7 @@ const popAsk3 = (s, person) => ({
   kind: "book", step: 0, of: 0,
   head: "What time works for you?",
   sub: `${PEOPLE[person].short} will reply with a time by email.`,
-  foot: lineBtn(`${icon("arrowNL")}Back`, `data-go="${pre(person)}pick"`) + darkBtn("Send request", `data-act="request" data-person="${person}" id="confirm"`, !s.request[person].days || !s.request[person].part),
+  foot: lineBtn(`${icon("arrowNL")}Back`, `data-go="${pickStep(s, person)}"`) + darkBtn("Send request", `data-act="request" data-person="${person}" id="confirm"`, !s.request[person].days || !s.request[person].part),
 });
 
 const when3 = (a, b) => `<p class="when"><span>${icon("calCheck")}${a}</span><span>${icon("clockCheck")}${b}</span></p>`;
@@ -113,42 +114,11 @@ const popBooked3 = (s, person) => ({
   body: `<span class="okay">${icon("check")}</span>
     <h2 id="pop-title">Your call is confirmed!</h2>
     <p>The invite and video link for your call with ${PEOPLE[person].short} are in your email.</p>
-    ${when3(dayFull(s.slot[person].day), clock12(s.slot[person].time))}`,
+    ${when3(dayFull(s.slot[person].day), `${clock12(s.slot[person].time)} IST`)}`,
   foot: lineBtn("Add to calendar", `data-act="ics" data-person="${person}"`) + darkBtn("Go to home", 'data-act="close"'),
 });
 
-/* ---------- Feedback: the written rules from the Feedback system section ---------- */
-/* Low score means the average of the three answers is below 5. One low answer on its own does nothing. */
-const isLow3 = (s) => s.rates.reduce((a, b) => a + (b || 0), 0) / s.rates.length < 5;
-const popFeedback3 = (s) => ({
-  ...popFeedback(),
-  /* "Later" shows the first time only. */
-  foot: (s.later ? "" : btnSecond("Later", 'data-go="home-later"')) + btnPrimary("Share feedback", 'data-go="q1"'),
-});
-const popBetter3 = (s) => ({ ...popBetter(s), foot: btnBack("q3") + btnPrimary("Submit feedback", 'data-go="contact"') });
-const popContact3 = () => note({
-  ic: "popThanks",
-  title: "Thank you for telling us",
-  text: "We’re sorry this part fell short. A team lead will read your feedback personally.",
-  more: "Would you like someone to contact you about this?",
-  foot: btnSecond("No, thanks", 'data-go="contact-no"') + btnPrimary("Yes, contact me", 'data-go="contact-yes"'),
-});
-/* These three have no button in Figma. They close on their own after 5 seconds, or with the X. */
-const ending3 = (title, text) => ({ ...note({ ic: "popThanks", title, text }), cls: "is-end" });
-const popAllSet3 = () => note({
-  ic: "sbAudit", tag: pill("Your first task"),
-  title: "You’re all set",
-  text: "Both calls are done. Next, run your research profile audit and see where you stand for funded PhD programs.",
-  foot: btnSecond("Later", 'data-act="close"') + btnPrimary("Start my audit", 'data-go="audit"'),
-});
-
 /* ---------- Home ---------- */
-const pendingCard = () => `
-  <section class="card pending" aria-label="Feedback">
-    <div class="pending__top"><span>${icon("chat")}</span><div><h2>Share your intro call feedback</h2><p>It helps us improve your experience.</p></div></div>
-    ${btnPrimary("Give feedback", 'data-go="feedback"')}
-  </section>`;
-
 /* The call card has the two looks from the Stage 0 home: not booked, and booked. */
 function callCard3(s) {
   const person = s.stage.startsWith("intro") ? "him" : "neha";
@@ -168,12 +138,12 @@ function callCard3(s) {
     <p>${icon(asked ? "clock" : "calendar")}${asked ? `Waiting for ${p.short} to confirm` : `${dayNear(slot.day, nowFor(person).day)} ${clock12(slot.time)}`}</p>
     <div class="call__foot">${asked
       ? link("Change request", `data-go="${pre(person)}ask" data-from="home"`)
-      : link("Join Call", `data-go="${person === "neha" ? "expert" : "feedback"}"`) + `<button class="link link--soft" type="button" data-go="${pre(person)}pick" data-from="home">Reschedule</button>`}</div>
+      : joinLinks(person, "Join Call")}</div>
   </section>`;
 }
 
 function viewHome3(s) {
-  if (s.stage === "done") return viewHomeDone({ side: waitingForFeedback() ? pendingCard() : "", run: "btn--dark" });
+  if (s.stage === "done") return viewHomeDone();
   return `
   <header class="hello">
     <div>
@@ -195,18 +165,12 @@ function viewHome3(s) {
 }
 
 /* ---------- What is different from Version 1 ---------- */
-const AFTER_CALLS = ["feedback", "q1", "q2", "q3", "comment", "better", "thanks", "contact", "contact-yes", "contact-no"];
 const V3 = {
   path: ["email", "welcome", "plan", "next", "pick", "booked", "home-booked", "expert", "intro-pick", "intro-booked", "home-introBooked", "feedback", "q1", "q2", "q3", "comment", "thanks", "all-set", "audit", "home-done"],
   skip: { call: "home-booked" },                        // "Join Call" is on the home card, as in Figma
   home: viewHome3,
-  stage: Object.fromEntries(AFTER_CALLS.map((id) => [id, "done"])),
-  next: { better: "contact" },
-  close: Object.fromEntries(["feedback", "q1", "q2", "q3", "comment", "better"].map((id) => [id, "home-later"])),
-  auto: { thanks: "all-set", "contact-yes": "all-set", "contact-no": "all-set" },
-  low: isLow3,
   pops: {
-    plan: popPlan3,
+    plan: () => popPlan3(),
     next: popNext3,
     pick: () => popPick3(state, "neha"),
     dates: () => popDates3(state, "neha"),
@@ -218,13 +182,6 @@ const V3 = {
     "intro-ask": () => popAsk3(state, "him"),
     "intro-waiting": () => popWaiting3(state, "him"),
     "intro-booked": () => popBooked3(state, "him"),
-    feedback: () => popFeedback3(state),
-    better: () => popBetter3(state),
-    thanks: () => ending3("Thank you for your feedback", "Your feedback is with our team now. We’re constantly working to make your experience better, and this shapes what we do next."),
-    contact: popContact3,
-    "contact-yes": () => ending3("We’ll reach out to you", "A team lead will contact you to understand what went wrong and how we can fix it."),
-    "contact-no": () => ending3("Thank you for your feedback", "A team lead will still read it. If you change your mind, you can reach us anytime from Help."),
-    "all-set": popAllSet3,
   },
 };
 ["many", "one", "none", "taken", "loading", "error"].forEach((x) => { V3.pops["edge-" + x] = () => popPick3(state, "neha"); });

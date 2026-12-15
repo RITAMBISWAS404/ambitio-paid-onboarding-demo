@@ -10,7 +10,7 @@ const PLAN = {
     { label: "Profile audits", n: "2" },
     { label: "Valid for", n: "9 months" },
   ],
-  includes: ["4 expert-reviewed applications", "AI interview prep", "20 supervisor emails a month", "Chat support", "First drafts in 48h", "Post-admit support"],
+  includes: ["4 expert-reviewed applications", "20 supervisor emails a month", "AI interview prep", "First drafts in 48h", "Chat support", "Post-admit support"],
 };
 
 const PEOPLE = {
@@ -63,8 +63,9 @@ const QUESTIONS = [
   { q: "How clearly did Him Kamei explain what happens next, and when?", low: "Still unclear", high: "Very clear" },
   { q: "How comfortable did you feel asking Him Kamei questions?", low: "Not very", high: "Completely at ease" },
 ];
-/* A score at or below this opens the "What could have gone better?" question. */
-const LOW_SCORE = 4;
+/* An average below this opens the "What could have gone better?" question. One low answer on its own does nothing.
+   This is the written rule in the Feedback system section in Figma. */
+const LOW_AVERAGE = 5;
 const SCALE_COLOURS = ["#c41f16", "#c03717", "#bd4f18", "#b96719", "#b67f1b", "#a08d1c", "#78901d", "#50931e", "#289620", "#009921"];
 const REASONS = ["My research wasn’t fully understood", "Next steps weren’t clear", "The call felt rushed", "I couldn’t ask my questions", "Hard to reach at times", "Something else"];
 

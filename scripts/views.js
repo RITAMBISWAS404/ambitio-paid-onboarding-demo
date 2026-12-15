@@ -86,6 +86,16 @@ function actionCard({ ic, title, red, body, right, attrs }) {
   </section>`;
 }
 
+/* A booked call: join it, or move it. After the onboarding call you meet the expert, after the intro call you give feedback. */
+const joinLinks = (person, label) => `<button class="link" type="button" data-go="${person === "neha" ? "expert" : "feedback"}">${label}${icon("arrowR")}</button><button class="link link--soft" type="button" data-go="${pre(person)}pick" data-from="home">Reschedule</button>`;
+
+/* Shown on the home page after "Later" on the feedback pop-up, until feedback is sent. In Figma it stays for 48 hours. */
+const pendingCard = () => `
+  <section class="card pending" aria-label="Feedback">
+    <div class="pending__top"><span>${icon("chat")}</span><div><h2>Share your intro call feedback</h2><p>It helps us improve your experience.</p></div></div>
+    ${btnPrimary("Give feedback", 'data-go="feedback"')}
+  </section>`;
+
 /* The call card from the Stage 0 home. It is the only place on the page that talks about the call. */
 function callCard(s) {
   const person = s.stage.startsWith("intro") ? "him" : "neha";
@@ -96,7 +106,7 @@ function callCard(s) {
   const state = /[rR]equested$/.test(s.stage)
     ? { ic: "clock", line: `Waiting for ${p.short} to confirm`, act: link("Change request", "ask") }
     : /[bB]ooked$/.test(s.stage)
-      ? { ic: "calendar", line: `${dayNear(slot.day, nowFor(person).day)}, ${clock12(slot.time)}`, act: link("Reschedule", "pick") }
+      ? { ic: "calendar", line: `${dayNear(slot.day, nowFor(person).day)}, ${clock12(slot.time)}`, act: joinLinks(person, "Join call") }
       : { line: `With ${p.name}, ${p.role.toLowerCase()}`, act: `<button class="btn btn--dark" type="button" ${to("pick")}>Pick a time${icon("arrowNR")}</button>` };
   return `
   <section class="card call" aria-label="${p.call}">
@@ -141,7 +151,7 @@ function viewHome(s) {
   </div>`;
 }
 
-function viewHomeDone({ side = "", run = "btn--line" } = {}) {
+function viewHomeDone() {
   const strength = ["Research Clarity", "Research Depth", "Research Alignment", "Application Readiness", "Funding Viability"];
   const stats = [["Expert Hours Invested", "1 h"], ["Student Work Hours", "0 h"], ["Strategy Sessions", "2"], ["Key Actions", "2"]];
   return `
@@ -164,7 +174,7 @@ function viewHomeDone({ side = "", run = "btn--line" } = {}) {
           <div class="dash"></div>
           <p>Share your idea and we’ll evaluate whether your idea is strategically positioned and show where it needs refinement to maximise admits and funding</p>
           <textarea class="area" aria-label="Your research topic" placeholder="Describe your research problem, method, and intended impact"></textarea>
-          <button class="btn ${run}" type="button" data-act="outside">Run Topic Analysis${icon("arrowR")}</button>
+          <button class="btn btn--dark" type="button" data-act="outside">Run Topic Analysis${icon("arrowR")}</button>
         </section>
       </div>
       <section class="card week">
@@ -178,7 +188,7 @@ function viewHomeDone({ side = "", run = "btn--line" } = {}) {
       </section>
     </div>
     <div class="col">
-      ${side}<section class="card meet">
+      ${waitingForFeedback() ? pendingCard() : ""}<section class="card meet">
         <h2 class="card__title">${icon("msgs")}Upcoming Meetings<button type="button" data-act="outside" aria-label="Add a meeting">${icon("plus")}</button></h2>
         <div class="dash"></div>
         <div class="meet__card">

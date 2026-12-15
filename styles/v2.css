@@ -62,6 +62,7 @@
 .setup__main h3 { font-size: var(--t-16); line-height: 24px; font-weight: 500; color: var(--carbon); }
 .setup__main p { margin-top: 2px; line-height: 20px; color: var(--grey); text-wrap: pretty; }
 .setup__main .btn, .setup__main .link, .setup__main .pill { margin-top: 16px; }
+.setup__main .link--soft { margin-left: 24px; }
 .setup__share { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 16px; padding: 14px 4px 0; border-top: 1px solid var(--whisper); text-align: left; }
 .setup__share svg:last-child { transition: transform var(--d-2) var(--ease-pop); }
 @media (hover: hover) { .setup__share:hover svg:last-child { transform: translateX(3px); } }
@@ -110,3 +111,8 @@
 @media (max-width: 599px) { .setup__main .btn { height: 44px; } }
 @media (max-width: 319px) { .setup__open { padding: 16px; } .setup__main { gap: 12px; } .setup__main > .photo, .setup__main > svg { width: 40px; height: 40px; } }
 @media (max-width: 479px) { .demo .demo__vs button { padding: 0 7px; } .demo .demo__vs span { display: none; } }
+/* Very narrow phones: the two buttons under a confirmed or waiting call sit on top of each other. */
+@media (max-width: 319px) {
+  .pop__main[data-kind="call"] .pop__body--result + .pop__foot { flex-direction: column-reverse; gap: var(--s-2); }
+  .pop__main[data-kind="call"] .pop__body--result + .pop__foot .btn { flex: none; width: 100%; }
+}

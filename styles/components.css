@@ -72,6 +72,7 @@
   font-weight: 500;
   color: var(--carbon);
 }
+.link--soft { font-weight: 400; color: var(--grey); transition: color var(--d-1) ease; }
 .link::after { content: ""; position: absolute; inset: -6px -8px; }
 .link .ico { transition: transform var(--d-2) var(--ease-out); }
 .link--plain { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
@@ -216,3 +217,4 @@
   background: linear-gradient(135deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.62));
   box-shadow: 0.6px 0.6px 7.5px rgb(0 0 0 / 0.05), inset 0 0 0 1.2px rgb(255 255 255 / 0.7);
 }
+@media (hover: hover) { .link--soft:hover { color: var(--carbon); } }

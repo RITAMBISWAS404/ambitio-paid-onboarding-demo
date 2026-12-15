@@ -155,7 +155,7 @@
 .call__row .photo { margin-left: auto; }
 .call > p { display: flex; align-items: center; gap: var(--s-2); margin-top: 10px; line-height: 20px; color: var(--grey); }
 .call > p svg { width: 18px; height: 18px; opacity: 0.6; }
-.call__foot { display: flex; align-items: flex-end; flex: 1; margin-top: 16px; }
+.call__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex: 1; margin-top: 16px; }
 
 .task { display: flex; align-items: center; gap: var(--s-4); padding: 20px 19px; border-radius: var(--r-16); }
 .task > div { flex: 1 1 auto; min-width: 0; }
@@ -386,3 +386,11 @@ html[data-bar="off"] .demo { display: none; }
   .demo #demo-steps { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (max-width: 479px) { .demo__menu { columns: 1; } .demo__menu button { padding: 11px 8px; } }
+
+/* ---------- Feedback not sent yet ---------- */
+.pending { padding: 14px; }
+.pending__top { display: flex; align-items: center; gap: 12px; }
+.pending__top > span { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid var(--line-soft); border-radius: var(--r-12); background: var(--surface); }
+.pending h2 { font-size: var(--t-16); line-height: 22px; font-weight: 500; color: var(--carbon); }
+.pending p { margin-top: 2px; line-height: 20px; color: var(--grey); }
+.pending .btn { width: 100%; margin-top: 14px; }

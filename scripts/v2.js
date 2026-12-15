@@ -49,7 +49,7 @@ const popWelcome2 = () => ({
   body: `
     <h2 id="pop-title">You’re one step closer to <em>your dream PhD admit</em></h2>
     <p>Your ${PLAN.name} plan is active. First up, a call with Neha, your program manager.</p>
-    <div class="moment__acts">${btnPrimary("Book my first call", 'data-go="pick"')}<button class="text-link" type="button" data-act="close">Look around first</button></div>`,
+    <div class="moment__acts">${btnPrimary("Book my call", 'data-go="pick"')}<button class="text-link" type="button" data-act="close">I’ll do it later</button></div>`,
 });
 
 function popPick2(s, person) {
@@ -57,8 +57,9 @@ function popPick2(s, person) {
   if (p.kind === "note") return p;          // fully booked: same as version 1
   const moving = !!p.sub;
   const left = s.from === "home" ? btnSecond("Cancel", 'data-act="close"')
+    : s.missed[person] ? btnBack(pre(person) + "missed")
     : person === "him" ? btnSecond("Later", 'data-act="close"')
-    : btnBack(s.missed ? "missed" : "welcome");
+    : btnBack("welcome");
   return beside(s, person, {
     ...p,
     head: moving ? "Pick a new time" : "Pick a day and time",
@@ -82,7 +83,7 @@ function setupSteps(s) {
     if (/[bB]ooked$/.test(s.stage)) {
       const { day, time } = s.slot[person];
       const when = `${dayNear(day, nowFor(person).day)}, ${clock12(time)}`;
-      return { ...base, state: "now", sub: when, h: when, text: `Your call with ${p.name}. The video link is in your email.`, act: link("Reschedule", to(person, "pick")) };
+      return { ...base, state: "now", sub: when, h: when, text: `Your call with ${p.name}. The video link is in your email.`, act: joinLinks(person, "Join call") };
     }
     return { ...base, state: "now", h: `Meet ${p.name}`, text: ABOUT[person], act: `<button class="btn btn--dark" type="button" ${to(person, "pick")}>Pick a time${icon("arrowNR")}</button>` };
   };
@@ -91,7 +92,7 @@ function setupSteps(s) {
     list: [
       call("neha", 0),
       call("him", 1, "Comes after your onboarding call"),
-      { title: "Research audit", sub: "Your first task", state: "later", ic: "cardAudit", h: "Run your research audit", text: "See where you stand for funded PhD programs, and what to work on first.", after: "Comes after your intro call" },
+      { title: "Research profile audit", sub: "Your first task", state: "later", ic: "cardAudit", h: "Run your research profile audit", text: "See where you stand for funded PhD programs, and what to work on first.", after: "Comes after your intro call" },
     ],
   };
 }
@@ -146,7 +147,8 @@ const V2 = {
     waiting: () => besideResult(state, "neha", popWaiting(state, "neha")),
     booked: () => besideResult(state, "neha", popBooked(state, "neha")),
     call: () => photoNote(popCall(), "neha"),
-    missed: () => photoNote(popMissed(), "neha"),
+    missed: () => photoNote(popMissed("neha"), "neha"),
+    "intro-missed": () => photoNote(popMissed("him"), "him"),
     "intro-pick": () => popPick2(state, "him"),
     "intro-ask": () => beside(state, "him", popAsk(state, "him")),
     "intro-waiting": () => besideResult(state, "him", popWaiting(state, "him")),
