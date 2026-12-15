@@ -13,13 +13,13 @@ const btnDone = (label, attrs, off) => `<button class="btn btn--primary" type="b
 const pill = (text, ic) => `<span class="pill">${ic ? icon(ic) : '<i class="dot"></i>'}${text}</span>`;
 const pre = (person) => (person === "neha" ? "" : "intro-");
 
-const note = ({ ic, photo, tag, title, text, foot }) => ({
+const note = ({ ic, photo, tag, title, text, more, foot }) => ({
   kind: "note",
   body: `<div class="glow"><i></i></div>
     ${photo ? img(photo, "photo note__photo", 64) : glassTile(ic)}
     ${tag || ""}
     <h2 id="pop-title"><span class="grad">${title}</span></h2>
-    <p>${text}</p>`,
+    <p>${text}</p>${more ? `<p class="note__more">${more}</p>` : ""}`,
   foot,
 });
 

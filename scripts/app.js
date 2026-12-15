@@ -15,6 +15,8 @@ const state = {
   planOpen: false,                     // "Everything included" is open
   part: null,                          // Morning, Afternoon or Evening, when a day has many times
   scenario: null,                      // an edge case from the demo menu
+  later: false,                        // Version 3: the student chose "Later" on the feedback pop-up
+  sent: false,                         // Version 3: feedback was sent
 };
 
 /* ---------- Free times ---------- */
@@ -67,6 +69,7 @@ const STEPS = {
   next:           { group: "Welcome", title: "What happens next", pop: popNext, stage: () => "new" },
 
   pick:           { group: "Onboarding call", title: "Pick a time", pop: () => popPick(state, "neha"), stage: keep(STAGE1, "new") },
+  dates:          { group: "Onboarding call", title: "See all dates", stage: keep(STAGE1, "new"), next: "booked" },
   ask:            { group: "Onboarding call", title: "Ask for another time", pop: () => popAsk(state, "neha"), stage: keep(STAGE1, "new"), next: "waiting" },
   waiting:        { group: "Onboarding call", title: "Waiting to confirm", pop: () => popWaiting(state, "neha"), stage: () => "requested", next: "booked" },
   booked:         { group: "Onboarding call", title: "Call confirmed", pop: () => popBooked(state, "neha"), stage: () => "booked" },
@@ -75,6 +78,7 @@ const STEPS = {
 
   expert:         { group: "Intro call", title: "Meet your expert", pop: popExpert, stage: () => "intro" },
   "intro-pick":   { group: "Intro call", title: "Pick a time", pop: () => popPick(state, "him"), stage: keep(STAGE2, "intro") },
+  "intro-dates":  { title: "See all dates", stage: keep(STAGE2, "intro"), next: "intro-booked" },
   "intro-ask":    { title: "Ask for another time", pop: () => popAsk(state, "him"), stage: keep(STAGE2, "intro"), next: "intro-waiting" },
   "intro-waiting": { title: "Waiting to confirm", pop: () => popWaiting(state, "him"), stage: () => "introRequested", next: "intro-booked" },
   "intro-booked": { group: "Intro call", title: "Intro call confirmed", pop: () => popBooked(state, "him"), stage: () => "introBooked" },
@@ -86,6 +90,9 @@ const STEPS = {
   comment:        { group: "Feedback", title: "Anything to add", pop: () => popComment(state), stage: () => "introBooked" },
   better:         { group: "Feedback", title: "After a low score", pop: () => popBetter(state), stage: () => "introBooked", next: "thanks" },
   thanks:         { group: "Feedback", title: "Thank you", pop: popThanks, stage: () => "introBooked", close: "all-set" },
+  contact:        { group: "Feedback", title: "Contact me about it", stage: () => "done", next: "contact-yes", close: "all-set" },
+  "contact-yes":  { group: "Feedback", title: "Yes, contact me", stage: () => "done", next: "all-set", close: "all-set" },
+  "contact-no":   { group: "Feedback", title: "No, thanks", stage: () => "done", next: "all-set", close: "all-set" },
 
   "all-set":      { group: "First task", title: "Both calls done", pop: popAllSet, stage: () => "done" },
   audit:          { group: "First task", title: "Research audit", page: "audit", stage: keep(ANY, "done") },
@@ -103,6 +110,7 @@ const STEPS = {
   "home-intro":          { group: "Home page versions", title: "Intro call not booked", home: "intro", next: "intro-pick" },
   "home-introRequested": { title: "Waiting for Him Kamei", home: "introRequested", next: "intro-booked" },
   "home-introBooked":    { group: "Home page versions", title: "Intro call booked", home: "introBooked" },
+  "home-later":          { group: "Home page versions", title: "Feedback not sent yet", home: "done", next: "feedback" },
   "home-done":           { group: "Home page versions", title: "Both calls done", home: "done" },
 };
 Object.values(STEPS).forEach((s) => { if (s.scenario) Object.assign(s, { pop: () => popPick(state, "neha"), stage: () => "new", next: s.scenario === "none" ? "ask" : "booked" }); });
@@ -110,10 +118,18 @@ const ORDER = Object.keys(STEPS);
 /* The straight path through the demo, used by the Back and Next buttons in the bar. */
 const PATH = ["email", "welcome", "plan", "next", "pick", "booked", "home-booked", "call", "expert", "intro-pick", "intro-booked", "home-introBooked", "feedback", "q1", "q2", "q3", "comment", "thanks", "all-set", "audit", "home-done"];
 
-/* Version 1 or 2. Add ?version=2 to the link to open version 2 straight away. */
-let version = new URLSearchParams(location.search).get("version") === "2" ? 2 : 1;
-const path = () => (version === 2 ? V2.path : PATH);
-const popOf = (id) => (version === 2 && V2.pops[id]) || STEPS[id].pop;
+/* Version 1, 2 or 3. Add ?version=2 or ?version=3 to the link to open that one straight away.
+   Version 1 is the base. The others only list what is different: see V2 in v2.js and V3 in v3.js. */
+const VERSIONS = { 1: { path: PATH, skip: {}, pops: {}, home: viewHome }, 2: { ...V2, home: viewHome2 }, 3: V3 };
+let version = Number(new URLSearchParams(location.search).get("version"));
+if (!VERSIONS[version]) version = 1;
+const own = (what, id) => VERSIONS[version][what]?.[id];
+const path = () => VERSIONS[version].path;
+const popOf = (id) => own("pops", id) || STEPS[id].pop;
+/* Steps only Version 3 has, and where Versions 1 and 2 go instead. */
+const ONLY_3 = { dates: "pick", "intro-dates": "intro-pick", contact: "thanks", "contact-yes": "thanks", "contact-no": "thanks", "home-later": "home-done" };
+const skipTo = (id) => own("skip", id) || (version !== 3 && ONLY_3[id]);
+const waitingForFeedback = () => version === 3 && state.later && !state.sent;
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const root = $("#app");
@@ -127,26 +143,32 @@ function fillSample(id) {
   const s = STEPS[id];
   state.scenario = s.scenario || null;
   if (s.scenario) { state.missed = null; state.day.neha = null; state.draft.neha = null; }
-  const stage = s.home || s.stage();
+  const stage = own("stage", id) || s.home || s.stage();
+  if (["home-introBooked", "home-done"].includes(id)) state.later = false;
+  if (id === "home-introBooked" && version === 3) { state.sent = false; state.rates = [null, null, null]; state.reasons = []; state.comment = ""; }
+  if (id === "home-later") { state.later = true; state.sent = false; }
+  if (/^(thanks|contact)/.test(id)) state.sent = true;
   if ((["booked", ...STAGE2, "done"].includes(stage) || id === "missed") && !state.slot.neha) state.slot.neha = { ...PEOPLE.neha.sample };
   if (["introBooked", "done"].includes(stage) && !state.slot.him) state.slot.him = { ...PEOPLE.him.sample };
   const ask = stage === "requested" ? "neha" : stage === "introRequested" ? "him" : null;
   if (ask && !state.request[ask].days) Object.assign(state.request[ask], { days: "Weekdays", part: "Evening" });
   if (id === "missed") { state.missed = { ...state.slot.neha }; state.day.neha = null; state.draft.neha = null; }
   else if (s.group === "Welcome" || id === "home-new") state.missed = null;
-  if (/pick$/.test(id) || s.scenario) readyPicker(id.startsWith("intro") ? "him" : "neha");
+  if (/(pick|dates)$/.test(id) || s.scenario) readyPicker(id.startsWith("intro") ? "him" : "neha");
   return stage;
 }
 
-const homeId = () => "home-" + state.stage;
+const homeId = () => (state.stage === "done" && waitingForFeedback() ? "home-later" : "home-" + state.stage);
 const go = (id) => { const next = id === "home" ? homeId() : id; if ("#" + next === location.hash) show(next); else location.hash = next; };
 
 function show(id) {
   if (!STEPS[id]) id = "email";
-  if (version === 2 && V2.skip[id]) return location.replace("#" + V2.skip[id]);
+  if (skipTo(id)) return location.replace("#" + skipTo(id));
+  document.documentElement.dataset.v = version;
   const step = STEPS[id];
+  const pop = popOf(id);
   const before = current;
-  if (!step.pop) state.from = null;
+  if (!pop) state.from = null;
   state.stage = fillSample(id);
   current = id;
 
@@ -165,18 +187,26 @@ function show(id) {
       shownHome = null;
       window.scrollTo(0, 0);
     }
-    const key = page === "audit" ? "audit" : JSON.stringify([version, state.stage, state.slot]);
+    const key = page === "audit" ? "audit" : JSON.stringify([version, state.stage, state.slot, waitingForFeedback()]);
     if (shownHome !== key) {
-      $("#content").innerHTML = page === "audit" ? viewAudit() : version === 2 ? viewHome2(state) : viewHome(state);
+      $("#content").innerHTML = page === "audit" ? viewAudit() : VERSIONS[version].home(state);
       shownHome = key;
     }
   }
   menu(false);
 
-  if (step.pop) openPop(popOf(id)(), ORDER.indexOf(id) < ORDER.indexOf(before));
+  if (pop) openPop(pop(), ORDER.indexOf(id) < ORDER.indexOf(before));
   else closePop();
+  closeSoon(own("auto", id));
   drawBar();
   document.title = `${step.title} · Ambitio paid onboarding demo`;
+}
+
+/* A thank-you moves on by itself after 5 seconds, but never while the tab is in the background. */
+let soon = null;
+function closeSoon(to) {
+  clearTimeout(soon);
+  if (to) soon = setTimeout(() => (document.hidden ? closeSoon(to) : go(to)), 5000);
 }
 
 /* ---------- Pop-ups ---------- */
@@ -236,7 +266,7 @@ function changePop(pop, kind, p, back) {
   const sameShape = kind === pop.dataset.kind && (kind === "task" || kind === "call");
   const wide = pop.offsetWidth;
   const old = $(".pop__main:not(.is-old)", pop);
-  const was = { head: $(".pop__head h2", old)?.textContent, bar: $(".bar i", old)?.style.getPropertyValue("--p"), go: $(".btn--primary", old)?.textContent };
+  const was = { kind: pop.dataset.kind, head: $(".pop__head h2", old)?.textContent, bar: $(".bar i", old)?.style.getPropertyValue("--p"), go: $(".btn--primary", old)?.textContent };
   const high = old.offsetHeight;
   const scrolled = $(".pop__body", old).scrollTop;
   pop.querySelectorAll(".is-old").forEach((x) => x.remove());
@@ -265,7 +295,8 @@ function changePop(pop, kind, p, back) {
   main.style.width = to.width + "px";
   setTimeout(() => { main.style.width = ""; }, 360);
   const enter = (el, x, delay = 0) => el && el.animate([{ opacity: 0, transform: `translateX(${x}px)` }, { opacity: 1, transform: "none" }], { duration: 280, delay, easing: EASE, fill: "backwards" });
-  if (!sameShape) return enter(main, 0, 70);
+  /* Version 3: steps in the same kind of box slide a little, so Back and Next feel like one path. */
+  if (!sameShape) return enter(main, version === 3 && kind === was.kind ? (back ? -16 : 16) : 0, 70);
   enter($(".pop__body", main), back ? -16 : 16, 60);
   const title = $(".pop__head h2", main);
   if (title && title.textContent !== was.head) enter(title, 0, 60);
@@ -310,7 +341,7 @@ function menu(open) {
 
 /* ---------- Actions ---------- */
 const ACTIONS = {
-  close() { go(STEPS[current].close || "home"); },
+  close() { go(own("close", current) || STEPS[current].close || "home"); },
   "menu-open"() { menu(true); },
   "menu-close"() { menu(false); const b = $(".page__bar .menu"); if (b) b.focus(); },
   "go-home"() { go("home"); },
@@ -383,7 +414,7 @@ const ACTIONS = {
   "rate-next"(el) {
     const i = Number(el.dataset.q);
     if (i < 2) go("q" + (i + 2));
-    else go(state.rates.some((r) => r && r <= LOW_SCORE) ? "better" : "comment");
+    else go((VERSIONS[version].low ? VERSIONS[version].low(state) : state.rates.some((r) => r && r <= LOW_SCORE)) ? "better" : "comment");
   },
   /* Version 2: look at another step in the "first steps" card. */
   setup(el) {
@@ -395,7 +426,7 @@ const ACTIONS = {
   version(el) {
     version = Number(el.dataset.v);
     const url = new URL(location.href);
-    if (version === 2) url.searchParams.set("version", "2"); else url.searchParams.delete("version");
+    if (version > 1) url.searchParams.set("version", version); else url.searchParams.delete("version");
     try { history.replaceState(null, "", url); } catch { /* opened as a local file: the switch still works */ }
     shownHome = null;
     show(current);
@@ -481,7 +512,7 @@ document.addEventListener("keydown", (e) => {
 /* ---------- Demo bar ---------- */
 function nextId() {
   const s = STEPS[current];
-  if (s.next) return s.next;
+  if (own("next", current) || s.next) return own("next", current) || s.next;
   return path()[path().indexOf(current) + 1];
 }
 function drawBar() {
@@ -493,7 +524,7 @@ function drawBar() {
   $("#demo-next").disabled = !next;
   $("#demo-next span").textContent = next ? ": " + STEPS[next].title : "";
   const groups = {};
-  Object.entries(STEPS).forEach(([id, s]) => { if (s.group && !(version === 2 && V2.skip[id])) (groups[s.group] ||= []).push([id, s.title]); });
+  Object.entries(STEPS).forEach(([id, s]) => { if (s.group && !skipTo(id)) (groups[s.group] ||= []).push([id, s.title]); });
   $("#demo-menu").innerHTML = Object.entries(groups).map(([g, list]) => `<section><h2>${g}</h2>${list.map(([id, t]) => `<button type="button" data-go="${id}" ${id === current ? 'aria-current="true"' : ""}>${t}</button>`).join("")}</section>`).join("")
     + "<p>Sample data only. Press D to hide or show this bar.</p>";
 }

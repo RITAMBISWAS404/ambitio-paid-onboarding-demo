@@ -110,6 +110,12 @@ function callCard(s) {
 const taskRow = ({ ic, title, red, text, label, attrs }) => `
   <section class="card task">${icon(ic)}<div><h2>${title} <span class="red">${red}</span></h2><p>${text}</p></div><button class="btn btn--dark" type="button" ${attrs}>${label}${icon("arrowNR")}</button></section>`;
 
+const nextSteps = () => `<section class="card steps">
+        <h2 class="card__title">${icon("route")}What Happens Next</h2>
+        <div class="dash"></div>
+        <ol>${NEXT_STEPS.map(([t, d], i) => `<li ${i === 0 ? 'aria-current="step"' : ""}>${icon("s" + (i + 1))}<div><b>${t}</b><p>${d}</p></div></li>`).join("")}</ol>
+      </section>`;
+
 function viewHome(s) {
   if (s.stage === "done") return viewHomeDone();
   const person = PEOPLE[s.stage.startsWith("intro") ? "him" : "neha"];
@@ -130,16 +136,12 @@ function viewHome(s) {
       ${askCard()}
     </div>
     <div class="col">
-      <section class="card steps">
-        <h2 class="card__title">${icon("route")}What Happens Next</h2>
-        <div class="dash"></div>
-        <ol>${NEXT_STEPS.map(([t, d], i) => `<li ${i === 0 ? 'aria-current="step"' : ""}>${icon("s" + (i + 1))}<div><b>${t}</b><p>${d}</p></div></li>`).join("")}</ol>
-      </section>
+      ${nextSteps()}
     </div>
   </div>`;
 }
 
-function viewHomeDone() {
+function viewHomeDone({ side = "", run = "btn--line" } = {}) {
   const strength = ["Research Clarity", "Research Depth", "Research Alignment", "Application Readiness", "Funding Viability"];
   const stats = [["Expert Hours Invested", "1 h"], ["Student Work Hours", "0 h"], ["Strategy Sessions", "2"], ["Key Actions", "2"]];
   return `
@@ -162,7 +164,7 @@ function viewHomeDone() {
           <div class="dash"></div>
           <p>Share your idea and we’ll evaluate whether your idea is strategically positioned and show where it needs refinement to maximise admits and funding</p>
           <textarea class="area" aria-label="Your research topic" placeholder="Describe your research problem, method, and intended impact"></textarea>
-          <button class="btn btn--line" type="button" data-act="outside">Run Topic Analysis${icon("arrowR")}</button>
+          <button class="btn ${run}" type="button" data-act="outside">Run Topic Analysis${icon("arrowR")}</button>
         </section>
       </div>
       <section class="card week">
@@ -176,7 +178,7 @@ function viewHomeDone() {
       </section>
     </div>
     <div class="col">
-      <section class="card meet">
+      ${side}<section class="card meet">
         <h2 class="card__title">${icon("msgs")}Upcoming Meetings<button type="button" data-act="outside" aria-label="Add a meeting">${icon("plus")}</button></h2>
         <div class="dash"></div>
         <div class="meet__card">
