@@ -1,0 +1,26 @@
+/* Presenter notes in the demo bar. Not part of the product. See scripts/notes.js. */
+.demo #note-open { flex: none; background: rgb(255 255 255 / 0.14); }
+.demo #note-open[aria-expanded="true"] { background: #ffffff; color: #17181a; }
+.pnote {
+  position: fixed; z-index: 90; top: calc(var(--demo-h) + 8px); right: 8px; width: 320px; max-height: calc(100dvh - var(--demo-h) - 16px); overflow: auto;
+  padding: 16px; border-radius: 12px; background: #17181a; color: #d4d4d8; font-size: 13px; line-height: 19px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+}
+.pnote[hidden], html[data-bar="off"] .pnote { display: none; }
+.pnote p { margin-top: 10px; }
+.pnote b { font-weight: 500; color: #ffffff; }
+.pnote .pnote__stage { margin: 0 32px 0 0; font-size: 12px; line-height: 18px; color: #9a9aa0; }
+.pnote h2 { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; font-size: 18px; line-height: 24px; font-weight: 500; color: #ffffff; }
+.pnote h2 i { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: #b1060f; font-size: 12px; font-style: normal; }
+.pnote__tag { display: inline-block; padding: 2px 8px; border: 1px solid rgb(255 255 255 / 0.24); border-radius: 20px; font-size: 12px; line-height: 16px; }
+.pnote ul { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.pnote li { display: flex; gap: 8px; }
+.pnote li i { display: grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 50%; background: rgb(255 255 255 / 0.14); color: #ffffff; font-size: 12px; line-height: 1; font-style: normal; }
+.pnote li.is-new i { background: #b1060f; }
+.pnote li.is-ask i { background: #f3c969; color: #17181a; }
+.pnote .pnote__here, .pnote .pnote__demo { padding: 8px 10px; border-radius: 8px; background: rgb(255 255 255 / 0.08); }
+.pnote .pnote__key { font-size: 12px; color: #9a9aa0; }
+.pnote__x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 8px; font-size: 20px; line-height: 1; color: #ffffff; }
+.pnote button:focus-visible { outline-color: #ffffff; outline-offset: -2px; }
+@media (hover: hover) { .pnote__x:hover { background: rgb(255 255 255 / 0.12); } }
+@media (max-width: 599px) { .pnote { top: auto; bottom: 8px; left: 8px; width: auto; max-height: 50dvh; } }
+@media (max-width: 359px) { .demo #note-open { padding: 0 6px; } .demo #demo-back { display: none; } }
